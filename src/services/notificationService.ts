@@ -1,7 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
+
+// expo-notifications menarik modul native ExpoApplication saat diimpor.
+// Di Expo Go yang versinya tidak sinkron modul itu tidak ada dan
+// impornya melempar error yang menjatuhkan seluruh aplikasi, jadi
+// muat secara malas dan anggap notifikasi tidak tersedia bila gagal.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+let Notifications: typeof import('expo-notifications') | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  Notifications = require('expo-notifications');
+} catch {
+  Notifications = null;
+}
 
 const REMINDER_KEY = 'thinkcook:reminder';
 const REMINDER_HOUR = 5;
@@ -9,7 +20,7 @@ const REMINDER_MINUTE = 0;
 const CHANNEL_ID = 'daily-reminder';
 
 export function setupNotifications(): void {
-  Notifications.setNotificationHandler({
+  Notifications?.setNotificationHandler({
     handleNotification: async () => ({
       shouldPlaySound: true,
       shouldSetBadge: false,
@@ -20,6 +31,7 @@ export function setupNotifications(): void {
 }
 
 async function ensurePermission(): Promise<boolean> {
+  if (!Notifications) return false;
   const current = await Notifications.getPermissionsAsync();
   if (current.status === 'granted') {
     return true;
@@ -52,7 +64,7 @@ export async function setDailyReminder(
     try {
       const id = await AsyncStorage.getItem(REMINDER_KEY);
       if (id) {
-        await Notifications.cancelScheduledNotificationAsync(id);
+        await Notifications?.cancelScheduledNotificationAsync(id);
         await AsyncStorage.removeItem(REMINDER_KEY);
       }
       return { ok: true };
@@ -82,22 +94,22 @@ export async function setDailyReminder(
     let channelId: string | undefined;
     if (Platform.OS === 'android') {
       try {
-        await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        await Notifications!.setNotificationChannelAsync(CHANNEL_ID, {
           name: 'Pengingat Masak',
-          importance: AndroidImportance.DEFAULT,
+          importance: Notifications!.AndroidImportance.DEFAULT,
         });
         channelId = CHANNEL_ID;
       } catch {
         channelId = undefined;
       }
     }
-    const id = await Notifications.scheduleNotificationAsync({
+    const id = await Notifications!.scheduleNotificationAsync({
       content: {
         title: 'Waktunya masak',
         body: 'Mau masak apa hari ini? Buka ThinkCook dan cari resep baru.',
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        type: Notifications!.SchedulableTriggerInputTypes.DAILY,
         hour: REMINDER_HOUR,
         minute: REMINDER_MINUTE,
         ...(channelId ? { channelId } : {}),
@@ -118,6 +130,7 @@ export async function setDailyReminder(
 // minta izin di tengah pengguna menyimpan favorit.
 export async function notifyFavoriteAdded(title: string): Promise<void> {
   try {
+    if (!Notifications) return;
     const current = await Notifications.getPermissionsAsync();
     if (current.status !== 'granted') {
       return;
