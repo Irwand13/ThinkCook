@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Image,
   Linking,
@@ -16,8 +17,13 @@ import ErrorMessage from '../../components/ErrorMessage';
 import { DetailSkeleton } from '../../components/Skeleton';
 import { cardShadow, colors, fonts, radius, spacing, type } from '../../constants/styles';
 import { useResponsive } from '../../constants/responsive';
+import { useRecipePhoto } from '../../hooks/useRecipePhoto';
 import { isFavorite, toggleFavorite } from '../../services/favoriteService';
 import { notifyFavoriteAdded } from '../../services/notificationService';
+import {
+  removeRecipePhoto,
+  saveRecipePhoto,
+} from '../../services/recipePhotoService';
 import { getRecipeById } from '../../services/recipeService';
 import { shareRecipeBySms } from '../../services/shareService';
 import { Recipe } from '../../types/recipe';
@@ -33,6 +39,67 @@ export default function RecipeDetailScreen() {
 
   const [isFav, setIsFav] = useState(false);
   const [smsNote, setSmsNote] = useState<string | null>(null);
+
+  // Foto custom resep ini (null bila belum pernah diganti).
+  const { photoUri, hasCustomPhoto, refresh: refreshPhoto } = useRecipePhoto(
+    recipe?.id ?? 0,
+    recipe?.image ?? '',
+  );
+  const [galleryPreview, setGalleryPreview] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+
+  // Kembali dari layar kamera: muat ulang foto custom bila ada.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshPhoto();
+    }, [refreshPhoto]),
+  );
+
+  const handlePickFromGallery = async (): Promise<void> => {
+    const permission =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setPhotoNote(
+        'Izin galeri ditolak — foto tidak bisa dipilih. Izinkan dari Pengaturan perangkat.',
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+    if (!result.canceled) {
+      setGalleryPreview(result.assets[0].uri);
+      setPhotoNote(null);
+    }
+  };
+
+  const handleSaveGalleryPhoto = async (): Promise<void> => {
+    if (!galleryPreview || !recipe) {
+      return;
+    }
+    setPhotoBusy(true);
+    try {
+      await saveRecipePhoto(recipe.id, galleryPreview);
+      setGalleryPreview(null);
+      setPhotoNote('Foto resep disimpan di perangkatmu.');
+      await refreshPhoto();
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const handleRemovePhoto = async (): Promise<void> => {
+    if (!recipe) {
+      return;
+    }
+    await removeRecipePhoto(recipe.id);
+    setPhotoNote('Foto kembali ke foto bawaan resep.');
+    await refreshPhoto();
+  };
 
   const [checkedIngredients, setCheckedIngredients] = useState<number[]>([]);
   const [doneSteps, setDoneSteps] = useState<number[]>([]);
@@ -190,7 +257,7 @@ export default function RecipeDetailScreen() {
     >
       <StatusBar style="light" />
       <Image
-        source={{ uri: recipe.image }}
+        source={{ uri: photoUri }}
         style={[detailStyles.image, { height: detailImageHeight }]}
         accessible={false}
       />
@@ -249,6 +316,114 @@ export default function RecipeDetailScreen() {
             </View>
           ))}
         </View>
+
+        <Text style={detailStyles.sectionTitle}>Foto Masakan</Text>
+        <Text style={detailStyles.sectionHint}>
+          {hasCustomPhoto
+            ? 'Foto ini hasil jepretanmu, tersimpan di perangkat.'
+            : 'Foto di atas masih foto bawaan — ganti dengan hasil masakanmu.'}
+        </Text>
+        {galleryPreview ? (
+          <View style={detailStyles.photoPreviewCard}>
+            <Image
+              source={{ uri: galleryPreview }}
+              style={detailStyles.photoPreview}
+              accessible={false}
+            />
+            <View style={detailStyles.photoButtons}>
+              <Pressable
+                style={({ pressed }) => [
+                  detailStyles.photoButtonPrimary,
+                  pressed && detailStyles.buttonPressed,
+                  photoBusy && detailStyles.buttonBusy,
+                ]}
+                onPress={() => void handleSaveGalleryPhoto()}
+                disabled={photoBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Simpan foto dari galeri"
+              >
+                <Ionicons name="checkmark" size={19} color={colors.white} />
+                <Text style={detailStyles.photoButtonPrimaryText}>
+                  {photoBusy ? 'Menyimpan...' : 'Simpan Foto'}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  detailStyles.photoButtonOutline,
+                  pressed && detailStyles.buttonPressed,
+                ]}
+                onPress={() => setGalleryPreview(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Batal pilih foto"
+              >
+                <Text style={detailStyles.photoButtonOutlineText}>Batal</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View style={detailStyles.photoButtons}>
+            <Pressable
+              style={({ pressed }) => [
+                detailStyles.photoButtonPrimary,
+                pressed && detailStyles.buttonPressed,
+              ]}
+              onPress={() =>
+                router.push({
+                  pathname: '/camera',
+                  params: { recipeId: String(recipe.id) },
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel="Ambil foto dengan kamera"
+            >
+              <Ionicons name="camera" size={19} color={colors.white} />
+              <Text style={detailStyles.photoButtonPrimaryText}>
+                Ambil Foto
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                detailStyles.photoButtonOutline,
+                pressed && detailStyles.buttonPressed,
+              ]}
+              onPress={() => void handlePickFromGallery()}
+              accessibilityRole="button"
+              accessibilityLabel="Pilih foto dari galeri"
+            >
+              <Ionicons
+                name="images-outline"
+                size={19}
+                color={colors.primaryDark}
+              />
+              <Text style={detailStyles.photoButtonOutlineText}>
+                Pilih dari Galeri
+              </Text>
+            </Pressable>
+            {hasCustomPhoto ? (
+              <Pressable
+                style={({ pressed }) => [
+                  detailStyles.photoButtonOutline,
+                  pressed && detailStyles.buttonPressed,
+                ]}
+                onPress={() => void handleRemovePhoto()}
+                accessibilityRole="button"
+                accessibilityLabel="Hapus foto custom"
+              >
+                <Ionicons
+                  name="trash-outline"
+                  size={19}
+                  color={colors.primaryDark}
+                />
+                <Text style={detailStyles.photoButtonOutlineText}>
+                  Hapus Foto
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+        {photoNote ? (
+          <Text style={detailStyles.photoNote}>{photoNote}</Text>
+        ) : null}
 
         <Text style={detailStyles.sectionTitle}>Bahan-bahan</Text>
         <Text style={detailStyles.sectionHint}>
@@ -555,6 +730,63 @@ const detailStyles = StyleSheet.create({
     color: colors.secondary,
     marginBottom: 10,
   },
+  photoButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  photoButtonPrimary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primaryDark,
+    borderRadius: radius.lg,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  photoButtonPrimaryText: {
+    color: colors.white,
+    fontSize: 15,
+    fontFamily: fonts.bodyBold,
+  },
+  photoButtonOutline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    borderRadius: radius.lg,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  photoButtonOutlineText: {
+    color: colors.primaryDark,
+    fontSize: 15,
+    fontFamily: fonts.bodyBold,
+  },
+  photoPreviewCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  photoPreview: {
+    width: '100%',
+    height: 220,
+    backgroundColor: colors.peach,
+  },
+  photoNote: {
+    fontSize: 13,
+    fontFamily: fonts.body,
+    color: colors.sageText,
+    marginTop: spacing.sm,
+    lineHeight: 18,
+  },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -695,6 +927,9 @@ const detailStyles = StyleSheet.create({
   buttonPressed: {
     opacity: 0.85,
     transform: [{ scale: 0.98 }],
+  },
+  buttonBusy: {
+    opacity: 0.6,
   },
   cookButtonText: {
     color: colors.white,

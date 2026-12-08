@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, spacing } from '../constants/styles';
+import { useRecipePhoto } from '../hooks/useRecipePhoto';
 import { RecipeSummary } from '../types/recipe';
 
 // Satu baris daftar favorit: thumbnail kecil, nama + kategori, tombol hati
@@ -13,6 +14,7 @@ export default function FavoriteRow({
   recipe: RecipeSummary;
   onRemove: (id: number) => void;
 }) {
+  const { photoUri } = useRecipePhoto(recipe.id, recipe.image);
   return (
     <Pressable
       style={({ pressed }) => [
@@ -29,7 +31,7 @@ export default function FavoriteRow({
       accessibilityLabel={`Buka detail resep ${recipe.title}`}
     >
       <Image
-        source={{ uri: recipe.image }}
+        source={{ uri: photoUri }}
         style={rowStyles.image}
         accessible={false}
       />

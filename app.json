@@ -34,7 +34,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ThinkCook butuh akses kamera untuk memotret masakanmu."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
+import { useRecipePhoto } from '../hooks/useRecipePhoto';
 import { isFavorite, toggleFavorite } from '../services/favoriteService';
 import { RecipeSummary } from '../types/recipe';
 
@@ -14,6 +15,7 @@ export default function RecipeCard({
   variant?: 'card' | 'row';
 }) {
   const [isFav, setIsFav] = useState(false);
+  const { photoUri } = useRecipePhoto(recipe.id, recipe.image);
 
   useEffect(() => {
     let aktif = true;
@@ -76,7 +78,7 @@ export default function RecipeCard({
         accessibilityLabel={`Buka detail resep ${recipe.title}`}
       >
         <Image
-          source={{ uri: recipe.image }}
+          source={{ uri: photoUri }}
           style={rowStyles.image}
           accessible={false}
         />
@@ -105,7 +107,7 @@ export default function RecipeCard({
       accessibilityLabel={`Buka detail resep ${recipe.title}`}
     >
       <Image
-        source={{ uri: recipe.image }}
+        source={{ uri: photoUri }}
         style={cardStyles.image}
         accessible={false}
       />

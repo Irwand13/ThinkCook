@@ -95,6 +95,12 @@ function AppShell() {
             headerShown: false,
           }}
         />
+        <Stack.Screen
+          name="camera"
+          options={{
+            headerShown: false,
+          }}
+        />
       </Stack>
     </View>
   );
