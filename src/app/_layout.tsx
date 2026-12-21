@@ -11,13 +11,17 @@ import {
 import NetInfo from '@react-native-community/netinfo';
 import { useFonts } from 'expo-font';
 import { router, Stack, useRootNavigationState, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
 import OfflineBanner from '../components/OfflineBanner';
 import { colors } from '../constants/styles';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { setupNotifications } from '../services/notificationService';
+import {
+  handleColdStartNotification,
+  registerNotificationListeners,
+  setupNotifications,
+} from '../services/notificationService';
 import { refreshStaleCaches } from '../services/recipeService';
 
 function AppShell() {
@@ -33,9 +37,20 @@ function AppShell() {
   const segments = useSegments();
   const rootNav = useRootNavigationState();
 
+  const coldStartHandled = useRef(false);
+
   useEffect(() => {
     setupNotifications();
+    return registerNotificationListeners();
   }, []);
+
+  useEffect(() => {
+    if (!rootNav?.key || coldStartHandled.current) {
+      return;
+    }
+    coldStartHandled.current = true;
+    void handleColdStartNotification();
+  }, [rootNav?.key]);
 
   useEffect(() => {
     if (!rootNav?.key) {
