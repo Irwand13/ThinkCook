@@ -106,6 +106,20 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="berbagi"
+        options={{
+          title: 'Berbagi',
+          tabBarAccessibilityLabel: 'Tab Berbagi Resep',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              focused={focused}
+              activeName="share-social"
+              inactiveName="share-social-outline"
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'Profil',
