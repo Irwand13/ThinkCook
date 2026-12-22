@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   Share,
@@ -28,14 +30,34 @@ export default function BerbagiScreen() {
   const [ingredients, setIngredients] = useState('');
   const [instructions, setInstructions] = useState('');
   const [recipes, setRecipes] = useState<UserRecipe[]>([]);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [status, setStatus] = useState('');
-  const [online, setOnline] = useState(false);
+  const [, setOnline] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       void getUserRecipes().then((r) => { setRecipes(r.recipes); setOnline(r.online); });
     }, []),
   );
+
+  const pilihFoto = async () => {
+    const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!izin.granted) {
+      setStatus('Izin galeri belum diberikan.');
+      return;
+    }
+    const hasil = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.3,
+      base64: true,
+    });
+    const aset = hasil.assets?.[0];
+    if (!hasil.canceled && aset?.base64) {
+      setPhoto(`data:image/jpeg;base64,${aset.base64}`);
+    }
+  };
 
   const simpan = async () => {
     if (!title.trim() || !ingredients.trim() || !instructions.trim()) {
@@ -47,6 +69,7 @@ export default function BerbagiScreen() {
       category: category.trim() || 'Resep Saya',
       ingredients: ingredients.trim(),
       instructions: instructions.trim(),
+      imageUrl: photo,
     });
     setRecipes(result.recipes);
     setOnline(result.online);
@@ -54,7 +77,8 @@ export default function BerbagiScreen() {
     setCategory('');
     setIngredients('');
     setInstructions('');
-    setStatus(result.online ? 'Resep terbit, sekarang bisa dilihat semua pengguna.' : 'Resep tersimpan di HP ini saja. Tabel Supabase belum siap atau sedang offline.');
+    setPhoto(null);
+    setStatus(result.online ? 'Resepmu sudah terbit.' : 'Resep tersimpan di HP ini. Nanti terbit sendiri kalau sudah ada internet.');
   };
 
   const bagikan = async (recipe: UserRecipe) => {
@@ -117,6 +141,20 @@ export default function BerbagiScreen() {
             placeholderTextColor={colors.secondary}
             multiline
           />
+          <Text style={styles.label}>Foto masakan</Text>
+          {photo ? (
+            <View>
+              <Image source={{ uri: photo }} style={styles.photoPreview} />
+              <Pressable onPress={() => setPhoto(null)}>
+                <Text style={styles.removePhoto}>Hapus foto</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable style={styles.photoButton} onPress={() => void pilihFoto()}>
+              <Ionicons name="image-outline" size={18} color={colors.primaryDark} />
+              <Text style={styles.photoButtonText}>Pilih foto dari galeri</Text>
+            </Pressable>
+          )}
           <Pressable style={styles.button} onPress={() => void simpan()}>
             <Text style={styles.buttonText}>Simpan resep</Text>
           </Pressable>
@@ -124,7 +162,6 @@ export default function BerbagiScreen() {
         </View>
 
         <Text style={styles.sectionTitle}>Resep dari pengguna ({recipes.length})</Text>
-        <Text style={styles.description}>{online ? 'Terhubung ke Supabase, resep semua pengguna tampil di sini.' : 'Mode lokal, hanya resep di HP ini yang tampil.'}</Text>
         {recipes.length === 0 ? (
           <Text style={styles.description}>
             Belum ada resep dari pengguna. Isi formulir di atas untuk mulai berbagi.
@@ -132,6 +169,9 @@ export default function BerbagiScreen() {
         ) : (
           recipes.map((recipe) => (
             <View key={recipe.id} style={styles.recipeCard}>
+              {recipe.imageUrl ? (
+                <Image source={{ uri: recipe.imageUrl }} style={styles.recipePhoto} />
+              ) : null}
               <Text style={styles.recipeTitle}>{recipe.title}</Text>
               <Text style={styles.recipeMeta}>{recipe.category} · oleh {recipe.authorName}{recipe.mine ? ' (kamu)' : ''}</Text>
               <Text style={styles.recipeBody} numberOfLines={3}>
@@ -225,6 +265,40 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 15,
     fontFamily: fonts.bodyBold,
+  },
+  photoButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+    borderRadius: radius.md,
+    paddingVertical: 14,
+    backgroundColor: colors.background,
+  },
+  photoButtonText: {
+    fontSize: 14,
+    fontFamily: fonts.bodySemi,
+    color: colors.primaryDark,
+    marginLeft: 8,
+  },
+  photoPreview: {
+    width: '100%',
+    height: 180,
+    borderRadius: radius.md,
+  },
+  removePhoto: {
+    fontSize: 13,
+    fontFamily: fonts.bodySemi,
+    color: colors.primaryDark,
+    marginTop: 8,
+  },
+  recipePhoto: {
+    width: '100%',
+    height: 180,
+    borderRadius: radius.md,
+    marginBottom: spacing.md,
   },
   status: {
     fontSize: 12,
