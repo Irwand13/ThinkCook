@@ -111,6 +111,12 @@ function AppShell() {
           }}
         />
         <Stack.Screen
+          name="notifikasi-kondisi"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
           name="camera"
           options={{
             headerShown: false,
