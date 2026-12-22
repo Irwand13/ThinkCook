@@ -106,15 +106,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="sharelock"
+        name="berbagi"
         options={{
-          title: 'Sharelock',
-          tabBarAccessibilityLabel: 'Tab Sharelock',
+          title: 'Berbagi',
+          tabBarAccessibilityLabel: 'Tab Berbagi Resep',
           tabBarIcon: ({ focused }) => (
             <TabIcon
               focused={focused}
-              activeName="location"
-              inactiveName="location-outline"
+              activeName="share-social"
+              inactiveName="share-social-outline"
             />
           ),
         }}
