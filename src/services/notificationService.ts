@@ -164,11 +164,20 @@ export async function registerForPushNotificationsAsync(): Promise<PushTokenResu
     return { ok: false, detail: 'Token push hanya bisa diambil di HP fisik, bukan emulator.' };
   }
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'ThinkCook',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-    });
+    // Best-effort: di Expo Go Android pemanggilan native ini bisa
+    // ditolak NullPointerException, jangan sampai menjatuhkan aplikasi.
+    try {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'ThinkCook',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    } catch {
+      return {
+        ok: false,
+        detail: 'Push jarak jauh tidak jalan di Expo Go. Pakai development build.',
+      };
+    }
   }
   const granted = await ensurePermission();
   if (!granted) {
@@ -289,4 +298,49 @@ export async function handleColdStartNotification(): Promise<void> {
   }
   await AsyncStorage.setItem('thinkcook:handled-notification', id);
   routeToMissionScreen(event.notification.request.content.data);
+}
+
+// Notifikasi berbasis kondisi data: muncul saat daftar favorit kosong,
+// hilang sendiri saat sudah ada favorit. Identifier tetap supaya
+// notifikasi yang sama tidak menumpuk dobel.
+const FAVORIT_KOSONG_ID = 'thinkcook-favorit-kosong';
+const KONDISI_CHANNEL_ID = 'kondisi-data';
+
+export async function syncFavoritKosongNotification(
+  jumlahFavorit: number,
+): Promise<'muncul' | 'hilang' | 'gagal'> {
+  if (!Notifications) return 'gagal';
+  try {
+    if (jumlahFavorit > 0) {
+      await Notifications.dismissNotificationAsync(FAVORIT_KOSONG_ID);
+      return 'hilang';
+    }
+    const granted = await ensurePermission();
+    if (!granted) return 'gagal';
+    let channelId: string | undefined;
+    if (Platform.OS === 'android') {
+      try {
+        await Notifications.setNotificationChannelAsync(KONDISI_CHANNEL_ID, {
+          name: 'Kondisi Data',
+          importance: Notifications.AndroidImportance.DEFAULT,
+        });
+        channelId = KONDISI_CHANNEL_ID;
+      } catch {
+        channelId = undefined;
+      }
+    }
+    await Notifications.scheduleNotificationAsync({
+      identifier: FAVORIT_KOSONG_ID,
+      content: {
+        title: 'Belum ada resep favorit',
+        body: 'Daftar favoritmu masih kosong. Ketuk untuk mulai menyimpan resep.',
+        data: { screen: '/(tabs)/favorite' },
+        ...(channelId ? { channelId } : {}),
+      },
+      trigger: null,
+    });
+    return 'muncul';
+  } catch {
+    return 'gagal';
+  }
 }
