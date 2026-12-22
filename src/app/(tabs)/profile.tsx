@@ -213,6 +213,23 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <View style={profileStyles.infoCard}>
+          <View style={profileStyles.row}>
+            <View style={profileStyles.reminderTextWrap}>
+              <Text style={profileStyles.rowLabel}>Notifikasi kondisi data</Text>
+              <Text style={profileStyles.reminderSubtext}>
+                Muncul saat favorit kosong, hilang saat terisi
+              </Text>
+            </View>
+            <Pressable
+              style={profileStyles.smallButton}
+              onPress={() => router.push('/notifikasi-kondisi')}
+            >
+              <Text style={profileStyles.smallButtonText}>Buka</Text>
+            </Pressable>
+          </View>
+        </View>
+
         <Pressable
           style={({ pressed }) => [
             profileStyles.logoutButton,
