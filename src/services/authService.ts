@@ -13,7 +13,7 @@ export interface AuthUser {
 function requireConfig(): void {
   if (!isSupabaseConfigured) {
     throw new Error(
-      'Supabase belum dikonfigurasi. Isi file .env dulu, lalu jalankan ulang aplikasinya.',
+      'Layanan masuk sedang bermasalah. Coba lagi nanti.',
     );
   }
 }
