@@ -9,6 +9,7 @@ create table if not exists public.user_recipes (
   category text not null default 'Resep Saya',
   ingredients text not null,
   instructions text not null,
+  image_url text,
   created_at timestamptz not null default now()
 );
 
@@ -34,3 +35,6 @@ create policy "user_recipes_delete_own"
   on public.user_recipes for delete
   to authenticated
   using (auth.uid() = user_id);
+
+-- Kalau tabelnya sudah terlanjur dibuat sebelum ada foto:
+alter table public.user_recipes add column if not exists image_url text;
