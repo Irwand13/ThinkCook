@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import {
   Image,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -31,6 +32,7 @@ export default function BerbagiScreen() {
   const [instructions, setInstructions] = useState('');
   const [recipes, setRecipes] = useState<UserRecipe[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [status, setStatus] = useState('');
   const [, setOnline] = useState(false);
 
@@ -79,6 +81,7 @@ export default function BerbagiScreen() {
     setInstructions('');
     setPhoto(null);
     setStatus(result.online ? 'Resepmu sudah terbit.' : 'Resep tersimpan di HP ini. Nanti terbit sendiri kalau sudah ada internet.');
+    setFormOpen(false);
   };
 
   const bagikan = async (recipe: UserRecipe) => {
@@ -106,6 +109,63 @@ export default function BerbagiScreen() {
           lain.
         </Text>
 
+        <Pressable style={styles.addButton} onPress={() => setFormOpen(true)}>
+          <Ionicons name="add" size={20} color={colors.white} />
+          <Text style={styles.addButtonText}>Tambah Resep</Text>
+        </Pressable>
+        {status ? <Text style={styles.status}>{status}</Text> : null}
+
+        <Text style={styles.sectionTitle}>Resep dari pengguna ({recipes.length})</Text>
+        {recipes.length === 0 ? (
+          <Text style={styles.description}>
+            Belum ada resep dari pengguna. Isi formulir di atas untuk mulai berbagi.
+          </Text>
+        ) : (
+          recipes.map((recipe) => (
+            <View key={recipe.id} style={styles.recipeCard}>
+              {recipe.imageUrl ? (
+                <Image source={{ uri: recipe.imageUrl }} style={styles.recipePhoto} />
+              ) : null}
+              <Text style={styles.recipeTitle}>{recipe.title}</Text>
+              <Text style={styles.recipeMeta}>{recipe.category} · oleh {recipe.authorName}{recipe.mine ? ' (kamu)' : ''}</Text>
+              <Text style={styles.recipeBody} numberOfLines={5}>
+                {recipe.ingredients}
+              </Text>
+              <View style={styles.recipeActions}>
+                <Pressable
+                  style={styles.shareButton}
+                  onPress={() => void bagikan(recipe)}
+                >
+                  <Ionicons name="share-social-outline" size={16} color={colors.white} />
+                  <Text style={styles.shareButtonText}>Bagikan</Text>
+                </Pressable>
+                {recipe.mine ? (
+                <Pressable
+                  style={styles.deleteButton}
+                  onPress={() => void removeUserRecipe(recipe.id).then((r) => setRecipes(r.recipes))}
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.primaryDark} />
+                  <Text style={styles.deleteButtonText}>Hapus</Text>
+                </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+      <Modal visible={formOpen} animationType="slide" onRequestClose={() => setFormOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.modalHead}>
+              <Text style={styles.title}>Tambah Resep</Text>
+              <Pressable onPress={() => setFormOpen(false)} accessibilityLabel="Tutup formulir">
+                <Ionicons name="close" size={26} color={colors.text} />
+              </Pressable>
+            </View>
         <View style={styles.card}>
           <Text style={styles.label}>Judul resep</Text>
           <TextInput
@@ -158,47 +218,11 @@ export default function BerbagiScreen() {
           <Pressable style={styles.button} onPress={() => void simpan()}>
             <Text style={styles.buttonText}>Simpan resep</Text>
           </Pressable>
-          {status ? <Text style={styles.status}>{status}</Text> : null}
         </View>
 
-        <Text style={styles.sectionTitle}>Resep dari pengguna ({recipes.length})</Text>
-        {recipes.length === 0 ? (
-          <Text style={styles.description}>
-            Belum ada resep dari pengguna. Isi formulir di atas untuk mulai berbagi.
-          </Text>
-        ) : (
-          recipes.map((recipe) => (
-            <View key={recipe.id} style={styles.recipeCard}>
-              {recipe.imageUrl ? (
-                <Image source={{ uri: recipe.imageUrl }} style={styles.recipePhoto} />
-              ) : null}
-              <Text style={styles.recipeTitle}>{recipe.title}</Text>
-              <Text style={styles.recipeMeta}>{recipe.category} · oleh {recipe.authorName}{recipe.mine ? ' (kamu)' : ''}</Text>
-              <Text style={styles.recipeBody} numberOfLines={3}>
-                {recipe.ingredients}
-              </Text>
-              <View style={styles.recipeActions}>
-                <Pressable
-                  style={styles.shareButton}
-                  onPress={() => void bagikan(recipe)}
-                >
-                  <Ionicons name="share-social-outline" size={16} color={colors.white} />
-                  <Text style={styles.shareButtonText}>Bagikan</Text>
-                </Pressable>
-                {recipe.mine ? (
-                <Pressable
-                  style={styles.deleteButton}
-                  onPress={() => void removeUserRecipe(recipe.id).then((r) => setRecipes(r.recipes))}
-                >
-                  <Ionicons name="trash-outline" size={16} color={colors.primaryDark} />
-                  <Text style={styles.deleteButtonText}>Hapus</Text>
-                </Pressable>
-                ) : null}
-              </View>
-            </View>
-          ))
-        )}
-      </ScrollView>
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -296,9 +320,29 @@ const styles = StyleSheet.create({
   },
   recipePhoto: {
     width: '100%',
-    height: 180,
+    height: 240,
     borderRadius: radius.md,
     marginBottom: spacing.md,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
+    minHeight: 52,
+  },
+  addButtonText: {
+    color: colors.white,
+    fontSize: 16,
+    fontFamily: fonts.bodyBold,
+    marginLeft: 6,
+  },
+  modalHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   status: {
     fontSize: 12,
@@ -324,7 +368,7 @@ const styles = StyleSheet.create({
     ...cardShadow,
   },
   recipeTitle: {
-    fontSize: 16,
+    fontSize: 20,
     fontFamily: fonts.headingSemi,
     color: colors.text,
   },
