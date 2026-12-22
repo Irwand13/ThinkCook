@@ -8,6 +8,7 @@ export interface UserRecipe {
   ingredients: string;
   instructions: string;
   authorName: string;
+  imageUrl: string | null;
   mine: boolean;
   createdAt: number;
 }
@@ -18,6 +19,7 @@ interface UserRecipeRow {
   id: string;
   user_id: string;
   author_name: string;
+  image_url: string | null;
   title: string;
   category: string;
   ingredients: string;
@@ -56,6 +58,7 @@ export async function getUserRecipes(): Promise<{
         ingredients: row.ingredients,
         instructions: row.instructions,
         authorName: row.author_name,
+        imageUrl: row.image_url,
         mine: row.user_id === me.id,
         createdAt: new Date(row.created_at).getTime(),
       }));
@@ -79,6 +82,7 @@ export async function addUserRecipe(input: {
   category: string;
   ingredients: string;
   instructions: string;
+  imageUrl: string | null;
 }): Promise<{ recipes: UserRecipe[]; online: boolean }> {
   const me = await currentUser();
   if (me) {
@@ -89,6 +93,7 @@ export async function addUserRecipe(input: {
       category: input.category,
       ingredients: input.ingredients,
       instructions: input.instructions,
+      image_url: input.imageUrl,
     });
     if (!error) {
       return getUserRecipes();
