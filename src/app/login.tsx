@@ -94,8 +94,7 @@ export default function LoginScreen() {
             <View style={loginStyles.errorBox} accessibilityRole="alert">
               <Ionicons name="warning-outline" size={18} color={colors.primaryDark} />
               <Text style={loginStyles.errorText}>
-                Supabase belum dikonfigurasi (.env). Masuk dan daftar belum bisa
-                dipakai.
+                Layanan masuk sedang bermasalah. Coba lagi nanti.
               </Text>
             </View>
           ) : null}
