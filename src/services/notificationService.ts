@@ -164,11 +164,20 @@ export async function registerForPushNotificationsAsync(): Promise<PushTokenResu
     return { ok: false, detail: 'Token push hanya bisa diambil di HP fisik, bukan emulator.' };
   }
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'ThinkCook',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-    });
+    // Best-effort: di Expo Go Android pemanggilan native ini bisa
+    // ditolak NullPointerException, jangan sampai menjatuhkan aplikasi.
+    try {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'ThinkCook',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    } catch {
+      return {
+        ok: false,
+        detail: 'Push jarak jauh tidak jalan di Expo Go. Pakai development build.',
+      };
+    }
   }
   const granted = await ensurePermission();
   if (!granted) {
