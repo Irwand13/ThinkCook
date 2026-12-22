@@ -29,10 +29,11 @@ export default function BerbagiScreen() {
   const [instructions, setInstructions] = useState('');
   const [recipes, setRecipes] = useState<UserRecipe[]>([]);
   const [status, setStatus] = useState('');
+  const [online, setOnline] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      void getUserRecipes().then(setRecipes);
+      void getUserRecipes().then((r) => { setRecipes(r.recipes); setOnline(r.online); });
     }, []),
   );
 
@@ -41,18 +42,19 @@ export default function BerbagiScreen() {
       setStatus('Judul, bahan, dan langkah wajib diisi.');
       return;
     }
-    const next = await addUserRecipe({
+    const result = await addUserRecipe({
       title: title.trim(),
       category: category.trim() || 'Resep Saya',
       ingredients: ingredients.trim(),
       instructions: instructions.trim(),
     });
-    setRecipes(next);
+    setRecipes(result.recipes);
+    setOnline(result.online);
     setTitle('');
     setCategory('');
     setIngredients('');
     setInstructions('');
-    setStatus('Resep tersimpan. Bagikan dari daftar di bawah.');
+    setStatus(result.online ? 'Resep terbit, sekarang bisa dilihat semua pengguna.' : 'Resep tersimpan di HP ini saja. Tabel Supabase belum siap atau sedang offline.');
   };
 
   const bagikan = async (recipe: UserRecipe) => {
@@ -121,16 +123,17 @@ export default function BerbagiScreen() {
           {status ? <Text style={styles.status}>{status}</Text> : null}
         </View>
 
-        <Text style={styles.sectionTitle}>Resep saya ({recipes.length})</Text>
+        <Text style={styles.sectionTitle}>Resep dari pengguna ({recipes.length})</Text>
+        <Text style={styles.description}>{online ? 'Terhubung ke Supabase, resep semua pengguna tampil di sini.' : 'Mode lokal, hanya resep di HP ini yang tampil.'}</Text>
         {recipes.length === 0 ? (
           <Text style={styles.description}>
-            Belum ada resep. Isi formulir di atas untuk mulai berbagi.
+            Belum ada resep dari pengguna. Isi formulir di atas untuk mulai berbagi.
           </Text>
         ) : (
           recipes.map((recipe) => (
             <View key={recipe.id} style={styles.recipeCard}>
               <Text style={styles.recipeTitle}>{recipe.title}</Text>
-              <Text style={styles.recipeMeta}>{recipe.category}</Text>
+              <Text style={styles.recipeMeta}>{recipe.category} · oleh {recipe.authorName}{recipe.mine ? ' (kamu)' : ''}</Text>
               <Text style={styles.recipeBody} numberOfLines={3}>
                 {recipe.ingredients}
               </Text>
@@ -142,13 +145,15 @@ export default function BerbagiScreen() {
                   <Ionicons name="share-social-outline" size={16} color={colors.white} />
                   <Text style={styles.shareButtonText}>Bagikan</Text>
                 </Pressable>
+                {recipe.mine ? (
                 <Pressable
                   style={styles.deleteButton}
-                  onPress={() => void removeUserRecipe(recipe.id).then(setRecipes)}
+                  onPress={() => void removeUserRecipe(recipe.id).then((r) => setRecipes(r.recipes))}
                 >
                   <Ionicons name="trash-outline" size={16} color={colors.primaryDark} />
                   <Text style={styles.deleteButtonText}>Hapus</Text>
                 </Pressable>
+                ) : null}
               </View>
             </View>
           ))
