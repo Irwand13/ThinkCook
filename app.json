@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.thinkcook"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -47,7 +48,8 @@
         {
           "cameraPermission": "ThinkCook butuh akses kamera untuk memotret masakanmu."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true
