@@ -36,6 +36,13 @@
       "expo-secure-store",
       "expo-web-browser",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "ThinkCook membutuhkan akses foto untuk memasang foto profil.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "ThinkCook butuh akses kamera untuk memotret masakanmu."

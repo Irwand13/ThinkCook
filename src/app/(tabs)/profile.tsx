@@ -1,18 +1,71 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cardShadow, colors, fonts, radius, spacing } from '../../constants/styles';
 import { useAuth } from '../../contexts/AuthContext';
 import { isReminderEnabled, setDailyReminder } from '../../services/notificationService';
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateProfile } = useAuth();
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderBusy, setReminderBusy] = useState(false);
   const [reminderError, setReminderError] = useState<string | null>(null);
+  const [editVisible, setEditVisible] = useState(false);
+  const [draftName, setDraftName] = useState(user?.name ?? '');
+  const [draftBio, setDraftBio] = useState(user?.bio ?? '');
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (user?.email) {
+      AsyncStorage.getItem(`thinkcook:avatar:${user.email}`).then((uri) => {
+        if (active) setAvatarUri(uri);
+      }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [user?.email]);
+
+  const openEditor = () => {
+    setDraftName(user?.name ?? '');
+    setDraftBio(user?.bio ?? '');
+    setProfileError(null);
+    setEditVisible(true);
+  };
+
+  const chooseAvatar = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]?.uri) setAvatarUri(result.assets[0].uri);
+    } catch {
+      setProfileError('Foto gagal dibuka. Coba pilih foto lain.');
+    }
+  };
+
+  const saveProfile = async () => {
+    setProfileBusy(true);
+    setProfileError(null);
+    try {
+      await updateProfile(draftName, draftBio);
+      if (user?.email && avatarUri) await AsyncStorage.setItem(`thinkcook:avatar:${user.email}`, avatarUri);
+      setEditVisible(false);
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Profil gagal disimpan.');
+    } finally {
+      setProfileBusy(false);
+    }
+  };
 
   const handleReminderToggle = async (next: boolean): Promise<void> => {
     setReminderBusy(true);
@@ -60,11 +113,17 @@ export default function ProfileScreen() {
       >
         <View style={profileStyles.infoCard}>
           <View style={profileStyles.identityHead}>
-            <View style={profileStyles.avatarSmall}>
+            {avatarUri ? <Image source={{ uri: avatarUri }} style={profileStyles.avatarSmall} /> : <View style={profileStyles.avatarSmall}>
               <Text style={profileStyles.avatarSmallInitial}>
                 {(user?.name ?? 'I').charAt(0).toUpperCase()}
               </Text>
-            </View>
+            </View>}
+            <Text style={profileStyles.profileName}>{user?.name ?? 'Irwanda'}</Text>
+            {user?.bio ? <Text style={profileStyles.bio}>{user.bio}</Text> : <Text style={profileStyles.bioEmpty}>Tambahkan bio singkat tentang kamu.</Text>}
+            <Pressable onPress={openEditor} style={profileStyles.editButton} accessibilityRole="button" accessibilityLabel="Edit profil">
+              <Ionicons name="create-outline" size={17} color={colors.primaryDark} />
+              <Text style={profileStyles.editButtonText}>Edit Profil</Text>
+            </Pressable>
           </View>
           <View style={profileStyles.row}>
             <Text style={profileStyles.rowLabel}>Nama</Text>
@@ -138,6 +197,29 @@ export default function ProfileScreen() {
           <Text style={profileStyles.logoutText}>Keluar</Text>
         </Pressable>
       </ScrollView>
+      <Modal visible={editVisible} animationType="slide" transparent onRequestClose={() => setEditVisible(false)}>
+        <View style={profileStyles.modalBackdrop}>
+          <View style={profileStyles.modalCard}>
+            <View style={profileStyles.modalHeader}>
+              <Text style={profileStyles.modalTitle}>Edit Profil</Text>
+              <Pressable onPress={() => setEditVisible(false)} accessibilityRole="button" accessibilityLabel="Tutup edit profil"><Ionicons name="close" size={24} color={colors.text} /></Pressable>
+            </View>
+            <Pressable onPress={() => void chooseAvatar()} style={profileStyles.photoButton} accessibilityRole="button">
+              {avatarUri ? <Image source={{ uri: avatarUri }} style={profileStyles.avatarLarge} /> : <View style={[profileStyles.avatarSmall, profileStyles.avatarLarge]}><Ionicons name="camera-outline" size={28} color={colors.white} /></View>}
+              <Text style={profileStyles.photoButtonText}>{avatarUri ? 'Ganti foto profil' : 'Tambah foto profil'}</Text>
+            </Pressable>
+            <Text style={profileStyles.inputLabel}>Nama</Text>
+            <TextInput value={draftName} onChangeText={setDraftName} maxLength={60} style={profileStyles.input} placeholder="Nama kamu" placeholderTextColor={colors.secondary} accessibilityLabel="Nama profil" />
+            <Text style={profileStyles.inputLabel}>Bio</Text>
+            <TextInput value={draftBio} onChangeText={setDraftBio} maxLength={160} multiline style={[profileStyles.input, profileStyles.bioInput]} placeholder="Ceritakan sedikit tentang kamu..." placeholderTextColor={colors.secondary} accessibilityLabel="Bio profil" />
+            <Text style={profileStyles.charCount}>{draftBio.length}/160</Text>
+            {profileError ? <Text style={profileStyles.reminderError}>{profileError}</Text> : null}
+            <Pressable onPress={() => void saveProfile()} disabled={profileBusy} style={[profileStyles.saveProfileButton, profileBusy && { opacity: 0.7 }]} accessibilityRole="button">
+              {profileBusy ? <ActivityIndicator color={colors.white} /> : <Text style={profileStyles.saveProfileText}>Simpan Perubahan</Text>}
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -165,6 +247,24 @@ const profileStyles = StyleSheet.create({
     fontFamily: fonts.heading,
     color: colors.white,
   },
+  profileName: { fontSize: 20, fontFamily: fonts.headingSemi, color: colors.text, marginTop: 9 },
+  bio: { fontSize: 13, fontFamily: fonts.body, color: colors.secondary, textAlign: 'center', marginTop: 5, lineHeight: 19 },
+  bioEmpty: { fontSize: 13, fontFamily: fonts.body, color: colors.secondary, textAlign: 'center', marginTop: 5, fontStyle: 'italic' },
+  editButton: { flexDirection: 'row', alignItems: 'center', gap: 6, borderColor: colors.primaryDark, borderWidth: 1, borderRadius: radius.pill, minHeight: 40, paddingHorizontal: spacing.md, marginTop: 12 },
+  editButtonText: { fontFamily: fonts.bodySemi, color: colors.primaryDark, fontSize: 13 },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(43,33,24,0.48)' },
+  modalCard: { backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: 32 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+  modalTitle: { fontFamily: fonts.heading, fontSize: 23, color: colors.text },
+  photoButton: { alignItems: 'center', marginBottom: spacing.lg },
+  avatarLarge: { width: 82, height: 82, borderRadius: 41 },
+  photoButtonText: { color: colors.primaryDark, fontFamily: fonts.bodySemi, marginTop: spacing.sm },
+  inputLabel: { color: colors.text, fontFamily: fonts.bodySemi, fontSize: 13, marginBottom: 6 },
+  input: { borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 48, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.body, marginBottom: spacing.md },
+  bioInput: { minHeight: 88, textAlignVertical: 'top', paddingTop: 12 },
+  charCount: { alignSelf: 'flex-end', color: colors.secondary, fontSize: 11, fontFamily: fonts.body, marginTop: -spacing.md, marginBottom: spacing.sm },
+  saveProfileButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
+  saveProfileText: { color: colors.white, fontFamily: fonts.bodyBold },
   infoCard: {
     backgroundColor: colors.card,
     borderRadius: 20,

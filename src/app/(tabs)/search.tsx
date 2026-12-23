@@ -9,7 +9,8 @@ import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton } from '../../components/Skeleton';
 import { colors, spacing, styles } from '../../constants/styles';
 import { useResponsive } from '../../constants/responsive';
-import { searchRecipes } from '../../services/recipeService';
+import { getRecipes, searchRecipes } from '../../services/recipeService';
+import { clearRecentSearches, getRecentSearches, rememberSearch } from '../../services/searchHistoryService';
 import { RecipeSummary } from '../../types/recipe';
 
 export default function SearchScreen() {
@@ -21,7 +22,8 @@ export default function SearchScreen() {
   const [results, setResults] = useState<RecipeSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [recommendations, setRecommendations] = useState<RecipeSummary[]>([]);
 
   // samakan dengan param q dari Beranda kalau berubah
   const [prevQ, setPrevQ] = useState(q);
@@ -30,9 +32,23 @@ export default function SearchScreen() {
     setQuery(q ?? '');
   }
 
+  useEffect(() => {
+    let active = true;
+    void Promise.all([getRecentSearches(), getRecipes('Semua')]).then(([history, recipes]) => {
+      if (active) {
+        setRecentSearches(history);
+        setRecommendations(recipes.slice(0, 5));
+      }
+    }).catch(() => {
+      if (active) void getRecentSearches().then(setRecentSearches);
+    });
+    return () => { active = false; };
+  }, []);
+
   const runSearch = async (keyword: string): Promise<void> => {
     setLoading(true);
     setError(null);
+    void rememberSearch(keyword).then(setRecentSearches);
     try {
       const data = await searchRecipes(keyword);
       setResults(data);
@@ -41,7 +57,6 @@ export default function SearchScreen() {
       setResults([]);
     } finally {
       setLoading(false);
-      setHasSearched(true);
     }
   };
 
@@ -72,17 +87,43 @@ export default function SearchScreen() {
         />
       );
     }
-    if (activeKeyword.length === 0 || !hasSearched) {
+    if (activeKeyword.length === 0) {
       return (
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="search-outline" size={32} color={colors.primary} />
-          </View>
-          <Text style={styles.emptyText}>Cari resep dari TheMealDB</Text>
-          <Text style={styles.emptySubtext}>
-            {'Ketik nama masakan dalam bahasa Inggris, misalnya "chicken", "cake", atau "pasta".'}
-          </Text>
-        </View>
+        <FlatList
+          data={recommendations}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => <RecipeCard recipe={item} variant="row" />}
+          ListHeaderComponent={(
+            <View style={recommendStyles.panel}>
+              {recentSearches.length > 0 ? (
+                <View style={recommendStyles.historyBlock}>
+                  <View style={recommendStyles.sectionHead}>
+                    <Text style={recommendStyles.sectionTitle}>Pencarian terakhir</Text>
+                    <Pressable onPress={() => { setRecentSearches([]); void clearRecentSearches(); }} accessibilityRole="button" accessibilityLabel="Hapus riwayat pencarian">
+                      <Text style={recommendStyles.clearText}>Hapus</Text>
+                    </Pressable>
+                  </View>
+                  <View style={recommendStyles.chips}>
+                    {recentSearches.map((item) => (
+                      <Pressable key={item} style={recommendStyles.historyChip} onPress={() => setQuery(item)} accessibilityRole="button">
+                        <Ionicons name="time-outline" size={15} color={colors.secondary} />
+                        <Text style={recommendStyles.historyText}>{item}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={recommendStyles.sectionHead}>
+                <Text style={recommendStyles.sectionTitle}>Rekomendasi menu</Text>
+                <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
+              </View>
+              <Text style={recommendStyles.caption}>{recentSearches.length ? 'Lanjutkan pencarian atau intip ide masak ini.' : 'Belum ada pencarian? Coba salah satu menu ini.'}</Text>
+              {recommendations.length === 0 ? <Text style={recommendStyles.caption}>Rekomendasi akan muncul saat koneksi tersedia.</Text> : null}
+            </View>
+          )}
+          contentContainerStyle={[styles.listContent, { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' }]}
+          showsVerticalScrollIndicator={false}
+        />
       );
     }
     if (results.length === 0) {
@@ -152,7 +193,6 @@ export default function SearchScreen() {
           placeholderTextColor={colors.secondary}
           value={query}
           onChangeText={setQuery}
-          autoFocus
           returnKeyType="search"
           accessibilityLabel="Cari resep"
           accessibilityHint="Ketik nama masakan, hasil muncul otomatis"
@@ -173,3 +213,15 @@ export default function SearchScreen() {
     </SafeAreaView>
   );
 }
+
+const recommendStyles = {
+  panel: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md },
+  historyBlock: { marginBottom: spacing.xl },
+  sectionHead: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, marginBottom: spacing.sm },
+  sectionTitle: { fontSize: 18, fontFamily: 'Fraunces_600SemiBold', color: colors.text },
+  clearText: { fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold', color: colors.primaryDark },
+  caption: { fontSize: 13, fontFamily: 'PlusJakartaSans_400Regular', lineHeight: 19, color: colors.secondary, marginBottom: spacing.md },
+  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm },
+  historyChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 38, paddingHorizontal: spacing.md },
+  historyText: { color: colors.text, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
+};
