@@ -82,6 +82,15 @@ export async function fetchMealsByAreaFromApi(
   return (data.meals ?? []) as MealDbMealSummary[];
 }
 
+export async function fetchMealsByIngredientFromApi(
+  ingredient: string,
+): Promise<MealDbMealSummary[]> {
+  const data = await fetchJson<MealDbMealsResponse>(
+    `${BASE_URL}/filter.php?i=${encodeURIComponent(ingredient)}`,
+  );
+  return (data.meals ?? []) as MealDbMealSummary[];
+}
+
 export async function fetchRandomMealFromApi(): Promise<MealDbMeal | null> {
   const data = await fetchJson<MealDbMealsResponse>(`${BASE_URL}/random.php`);
   const meals = (data.meals ?? []) as MealDbMeal[];

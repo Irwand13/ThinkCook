@@ -8,6 +8,7 @@ WebBrowser.maybeCompleteAuthSession();
 export interface AuthUser {
   name: string;
   email: string;
+  bio: string;
 }
 
 function requireConfig(): void {
@@ -20,12 +21,26 @@ function requireConfig(): void {
 
 function toAuthUser(user: User): AuthUser {
   const email = user.email ?? '';
-  const meta = (user.user_metadata ?? {}) as { name?: unknown };
+  const meta = (user.user_metadata ?? {}) as { name?: unknown; bio?: unknown };
   const name =
     typeof meta.name === 'string' && meta.name.trim().length > 0
       ? meta.name.trim()
       : email.split('@')[0] || 'Pengguna';
-  return { name, email };
+  const bio = typeof meta.bio === 'string' ? meta.bio : '';
+  return { name, email, bio };
+}
+
+export async function updateUserProfile(name: string, bio: string): Promise<AuthUser> {
+  requireConfig();
+  const cleanName = name.trim();
+  if (cleanName.length < 2) throw new Error('Nama minimal 2 huruf.');
+  if (bio.length > 160) throw new Error('Bio maksimal 160 karakter.');
+  const { data, error } = await supabase.auth.updateUser({
+    data: { name: cleanName, bio: bio.trim() },
+  });
+  if (error) throw friendlyError(error);
+  if (!data.user) throw new Error('Profil gagal diperbarui. Coba lagi.');
+  return toAuthUser(data.user);
 }
 
 function friendlyError(error: unknown): Error {

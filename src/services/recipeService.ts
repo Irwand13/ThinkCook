@@ -2,6 +2,7 @@ import {
   fetchCategoriesFromApi,
   fetchMealDetailFromApi,
   fetchMealsByAreaFromApi,
+  fetchMealsByIngredientFromApi,
   fetchMealsByCategoryFromApi,
   fetchRandomMealFromApi,
   mapMealDetail,
@@ -17,6 +18,7 @@ import {
   writeCache,
 } from './cacheService';
 import { Recipe, RecipeSummary } from '../types/recipe';
+import { translateIngredient } from './ingredientTranslation';
 
 const TTL_LIST = 12 * 60 * 60 * 1000;
 const TTL_DETAIL = 7 * 24 * 60 * 60 * 1000;
@@ -96,6 +98,35 @@ export async function searchRecipes(query: string): Promise<RecipeSummary[]> {
     );
   } catch (error) {
     throw toFriendlyError(error, 'Gagal mencari resep. Coba lagi ya.');
+  }
+}
+
+export async function findRecipesByIngredients(input: string): Promise<RecipeSummary[]> {
+  const ingredients = [...new Set(input.split(',').map(translateIngredient).filter(Boolean))];
+  if (ingredients.length === 0) return [];
+
+  try {
+    const lists = await Promise.all(ingredients.map(async (ingredient) =>
+      cachedFetch(
+        cacheKey('recipes', 'ingredient', ingredient),
+        async () => {
+          const meals = await fetchMealsByIngredientFromApi(ingredient);
+          return meals.map((meal) => mapMealSummary(meal, 'Bahan tersedia'));
+        },
+        TTL_LIST,
+      ),
+    ));
+    const counts = new Map<number, RecipeSummary>();
+    const hits = new Map<number, number>();
+    lists.flat().forEach((recipe) => {
+      counts.set(recipe.id, recipe);
+      hits.set(recipe.id, (hits.get(recipe.id) ?? 0) + 1);
+    });
+    return [...counts.values()]
+      .sort((a, b) => (hits.get(b.id) ?? 0) - (hits.get(a.id) ?? 0))
+      .slice(0, 30);
+  } catch (error) {
+    throw toFriendlyError(error, 'Gagal mencari resep dari bahan. Coba lagi ya.');
   }
 }
 

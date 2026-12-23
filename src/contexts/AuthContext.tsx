@@ -4,12 +4,14 @@ import {
   getSessionUser,
   logout,
   onAuthChange,
+  updateUserProfile,
 } from '../services/authService';
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  updateProfile: (name: string, bio: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -48,8 +50,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const updateProfile = async (name: string, bio: string): Promise<void> => {
+    const updatedUser = await updateUserProfile(name, bio);
+    setUser(updatedUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signOut, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );
