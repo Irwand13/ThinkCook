@@ -23,6 +23,7 @@ const REMINDER_MINUTE = 0;
 const CHANNEL_ID = 'daily-reminder';
 
 export function setupNotifications(): void {
+  if (Platform.OS === 'web') return;
   Notifications?.setNotificationHandler({
     handleNotification: async () => ({
       shouldPlaySound: true,
@@ -80,6 +81,13 @@ export async function setDailyReminder(
     }
   }
 
+  if (Platform.OS === 'web') {
+    return {
+      ok: false,
+      reason: 'schedule',
+      detail: 'Pengingat hanya tersedia di aplikasi HP.',
+    };
+  }
   try {
     const granted = await ensurePermission();
     if (!granted) {
@@ -134,7 +142,7 @@ export async function setDailyReminder(
 // minta izin di tengah pengguna menyimpan favorit.
 export async function notifyFavoriteAdded(title: string): Promise<void> {
   try {
-    if (!Notifications) return;
+    if (!Notifications || Platform.OS === 'web') return;
     const current = await Notifications.getPermissionsAsync();
     if (current.status !== 'granted') {
       return;
@@ -157,6 +165,9 @@ export type PushTokenResult =
   | { ok: false; detail: string };
 
 export async function registerForPushNotificationsAsync(): Promise<PushTokenResult> {
+  if (Platform.OS === 'web') {
+    return { ok: false, detail: 'Token push hanya tersedia di aplikasi HP.' };
+  }
   if (!Notifications) {
     return { ok: false, detail: 'Modul notifikasi tidak tersedia di build ini.' };
   }
@@ -200,7 +211,7 @@ export async function registerForPushNotificationsAsync(): Promise<PushTokenResu
 }
 
 export async function scheduleFiveSecondNotification(): Promise<string | null> {
-  if (!Notifications) {
+  if (!Notifications || Platform.OS === 'web') {
     return null;
   }
   const granted = await ensurePermission();
@@ -262,7 +273,7 @@ export async function getLastReceivedNotification(): Promise<string | null> {
 
 // Listener foreground + ketukan dari tray. Mengembalikan fungsi cleanup.
 export function registerNotificationListeners(): () => void {
-  if (!Notifications) {
+  if (!Notifications || Platform.OS === 'web') {
     return () => {};
   }
   const received = Notifications.addNotificationReceivedListener((event) => {
@@ -284,7 +295,7 @@ export function registerNotificationListeners(): () => void {
 // Cold start: aplikasi dibuka dari ketukan notifikasi. Notifikasi lama
 // yang sama tidak di-routing ulang setiap aplikasi dibuka.
 export async function handleColdStartNotification(): Promise<void> {
-  if (!Notifications) {
+  if (!Notifications || Platform.OS === 'web') {
     return;
   }
   const event = await Notifications.getLastNotificationResponseAsync();
@@ -309,7 +320,7 @@ const KONDISI_CHANNEL_ID = 'kondisi-data';
 export async function syncFavoritKosongNotification(
   jumlahFavorit: number,
 ): Promise<'muncul' | 'hilang' | 'gagal'> {
-  if (!Notifications) return 'gagal';
+  if (!Notifications || Platform.OS === 'web') return 'gagal';
   try {
     if (jumlahFavorit > 0) {
       await Notifications.dismissNotificationAsync(FAVORIT_KOSONG_ID);
