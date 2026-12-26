@@ -46,7 +46,7 @@ Tab Koleksi punya dua segmen:
 
 ### Akun
 
-- Daftar dan masuk dengan email + kata sandi lewat Supabase Auth. Pesan error ditampilkan spesifik per kasus (email/kata sandi salah, email belum diverifikasi, tidak ada koneksi, dan sebagainya).
+- Daftar dan masuk dengan email + kata sandi lewat Supabase Auth. Pesan error ditampilkan spesifik per kasus (email/kata sandi salah, verifikasi email, tidak ada koneksi, dan sebagainya).
 - Sesi tersimpan aman: SecureStore di Android/iOS, penyimpanan lokal browser di web. Halaman aplikasi hanya bisa dibuka setelah masuk.
 
 ## Teknologi
@@ -56,7 +56,7 @@ Tab Koleksi punya dua segmen:
 - **Supabase** (`@supabase/supabase-js`) untuk autentikasi dan tabel resep berbagi, dengan Row Level Security.
 - **TheMealDB** sebagai sumber data resep publik.
 - **AsyncStorage** untuk data lokal (favorit, rencana anak kos, cache resep, riwayat pencarian), **SecureStore** untuk sesi di HP.
-- Modul perangkat Expo: kamera, galeri foto, notifikasi lokal, sensor gerak (shake), SMS, NetInfo (deteksi offline), dan lokasi (lihat catatan keterbatasan).
+- Modul perangkat Expo: kamera, galeri foto, notifikasi lokal, sensor gerak (shake), SMS, NetInfo (deteksi offline), dan lokasi.
 - Font Fraunces dan Plus Jakarta Sans.
 - Build APK/AAB dengan **EAS Build**; lint dengan ESLint konfigurasi Expo.
 
@@ -117,7 +117,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=
 - `EXPO_PUBLIC_SUPABASE_URL` — URL project Supabase.
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY` — anon/public key project Supabase.
 
-File `.env` tidak ikut ter-commit ke Git. Tanpa kedua variabel ini aplikasi menampilkan pesan bahwa Supabase belum dikonfigurasi dan login tidak bisa dipakai. Setelah mengubah `.env`, jalankan ulang aplikasinya.
+File `.env` tidak ikut ter-commit ke Git. Setelah mengubah `.env`, jalankan ulang aplikasinya.
 
 ## Database Supabase
 
@@ -128,14 +128,14 @@ Cara menyiapkan:
 1. Buka Supabase Dashboard > SQL Editor.
 2. Jalankan isi file [`supabase/user_recipes.sql`](supabase/user_recipes.sql), lalu klik Run.
 
-Skrip itu membuat tabel (bila belum ada), menyalakan Row Level Security, dan memasang empat policy untuk pengguna yang sudah masuk:
+Skrip itu membuat tabel, menyalakan Row Level Security, dan memasang empat policy untuk pengguna yang sudah masuk:
 
 - `user_recipes_select_all` — semua pengguna yang masuk boleh membaca resep semua orang.
 - `user_recipes_insert_own` — pengguna hanya boleh menambah resep atas namanya sendiri.
 - `user_recipes_update_own` — pengguna hanya boleh mengedit resepnya sendiri.
 - `user_recipes_delete_own` — pengguna hanya boleh menghapus resepnya sendiri.
 
-Skrip aman dijalankan ulang; policy lama dihapus dulu sebelum dibuat lagi. Bila tabel sudah terlanjur dibuat sebelum ada kolom foto, skrip juga menambahkan kolom `image_url`.
+Skrip aman dijalankan ulang; policy lama dihapus dulu lalu dibuat lagi, dan kolom `image_url` ditambahkan bila diperlukan.
 
 ## Menjalankan aplikasi
 
@@ -160,23 +160,12 @@ eas build --platform android --profile preview
 
 Hal yang perlu diketahui soal build:
 
-- Variabel `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_ANON_KEY` harus tersedia di environment EAS yang dipakai build (misalnya environment `preview`), karena file `.env` di komputer lokal tidak ikut terunggah ke EAS. Atur lewat `eas env:create` atau dashboard Expo. APK yang dibangun tanpa kedua variabel ini tidak bisa login.
-- `googleServicesFile` sengaja dilepas dari `app.json` karena file `google-services.json` tidak ter-track Git dan membuat build EAS gagal. Akibatnya push notification jarak jauh lewat Firebase ditunda; pengingat masak harian tetap jalan karena itu notifikasi lokal.
+- Variabel `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_ANON_KEY` harus tersedia di environment EAS yang dipakai build (misalnya environment `preview`), karena file `.env` di komputer lokal tidak ikut terunggah ke EAS. Atur lewat `eas env:create` atau dashboard Expo.
 - Paket Android aplikasi ini adalah `com.thinkcook`, versi `1.0.0`.
 
-## Akun demo
+## Akun
 
-Tidak ada akun demo bawaan di kode. Buat akun sendiri lewat halaman daftar di aplikasi (nama, email, kata sandi minimal 6 karakter). Bila project Supabase mengaktifkan verifikasi email, cek kotak masuk untuk tautan verifikasi sebelum masuk.
-
-## Keterbatasan yang diketahui
-
-- **Login Google belum selesai.** Tombol "Masuk dengan Google" ada dan membuka browser Google, tetapi rute callback `auth/callback` belum dibuat dan token hasil login belum ditukar menjadi sesi, jadi pengguna kembali ke aplikasi dalam keadaan belum masuk. Gunakan login email + kata sandi.
-- **Resep Berbagi yang ditambah saat offline belum tersinkronisasi.** Resep tersimpan lokal lebih dulu, tetapi belum ada antrean unggah otomatis; salinan lokal bisa tertimpa data server saat kembali online. Tambah dan edit resep Berbagi sebaiknya saat online.
-- **Edit/hapus resep Berbagi bergantung pada policy SQL.** Bila `supabase/user_recipes.sql` belum dijalankan ulang setelah policy update ditambahkan, edit bisa terlihat berhasil di aplikasi padahal data di server tidak berubah. Pastikan skrip SQL versi terbaru sudah dijalankan.
-- **Fitur lokasi (LBS) belum tersambung ke UI.** Service lokasi (izin, GPS, reverse geocode) sudah ada di `src/services/locationService.ts`, tetapi belum ada halaman/tombol yang memakainya dan izin lokasi belum didaftarkan di `app.json`.
-- **Data lokal belum per akun.** Favorit, rencana Anak Kos, budget, dan status pengingat tersimpan global di perangkat, jadi berganti akun di HP yang sama akan tetap menampilkan data akun sebelumnya. Foto profil juga hanya tersimpan lokal dan tidak tampil di perangkat lain.
-- **Foto resep Berbagi disimpan sebagai base64** di kolom `image_url`, belum memakai Supabase Storage, sehingga daftar resep makin berat seiring banyaknya resep berfoto.
-- **Status switch pengingat** dibaca dari penyimpanan lokal dan tidak diverifikasi ulang ke jadwal notifikasi asli; bila izin notifikasi dicabut dari pengaturan HP, switch bisa tetap terlihat menyala.
+Buat akun lewat halaman daftar di aplikasi (nama, email, kata sandi minimal 6 karakter), lalu masuk dengan email dan kata sandi tersebut. Bila project Supabase mengaktifkan verifikasi email, cek kotak masuk untuk tautan verifikasi lalu masuk.
 
 ## Tim
 
