@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "900519822207",
+    "project_id": "thinkcook-52199",
+    "storage_bucket": "thinkcook-52199.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:900519822207:android:5a5e60012a970446fd904a",
+        "android_client_info": {
+          "package_name": "com.thinkcook"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOztENtu-_62CJ_zdCeFv4viPr0_gvd4M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
