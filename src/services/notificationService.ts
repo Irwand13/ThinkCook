@@ -1,6 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
-import * as Device from 'expo-device';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
@@ -151,7 +149,7 @@ export async function notifyFavoriteAdded(title: string): Promise<void> {
       content: {
         title: 'Resep disimpan',
         body: `"${title}" sudah masuk daftar favoritmu.`,
-        data: { screen: '/(tabs)/favorite' },
+        data: { screen: '/(tabs)/koleksi', segmen: 'favorit' },
       },
       trigger: null,
     });
@@ -160,93 +158,20 @@ export async function notifyFavoriteAdded(title: string): Promise<void> {
   }
 }
 
-export type PushTokenResult =
-  | { ok: true; token: string }
-  | { ok: false; detail: string };
-
-export async function registerForPushNotificationsAsync(): Promise<PushTokenResult> {
-  if (Platform.OS === 'web') {
-    return { ok: false, detail: 'Token push hanya tersedia di aplikasi HP.' };
-  }
-  if (!Notifications) {
-    return { ok: false, detail: 'Modul notifikasi tidak tersedia di build ini.' };
-  }
-  if (!Device.isDevice) {
-    return { ok: false, detail: 'Token push hanya bisa diambil di HP fisik, bukan emulator.' };
-  }
-  if (Platform.OS === 'android') {
-    // Best-effort: di Expo Go Android pemanggilan native ini bisa
-    // ditolak NullPointerException, jangan sampai menjatuhkan aplikasi.
-    try {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'ThinkCook',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-      });
-    } catch {
-      return {
-        ok: false,
-        detail: 'Push jarak jauh tidak jalan di Expo Go. Pakai development build.',
-      };
-    }
-  }
-  const granted = await ensurePermission();
-  if (!granted) {
-    return { ok: false, detail: 'Izin notifikasi belum diberikan.' };
-  }
-  const projectId =
-    Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  if (!projectId) {
-    return {
-      ok: false,
-      detail: 'projectId EAS belum ada. Jalankan eas init, lalu build development.',
-    };
-  }
-  try {
-    const token = await Notifications.getExpoPushTokenAsync({ projectId });
-    return { ok: true, token: token.data };
-  } catch (error) {
-    return { ok: false, detail: errorMessage(error) };
-  }
-}
-
-export async function scheduleFiveSecondNotification(): Promise<string | null> {
-  if (!Notifications || Platform.OS === 'web') {
-    return null;
-  }
-  const granted = await ensurePermission();
-  if (!granted) {
-    return null;
-  }
-  return Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Pengingat ThinkCook',
-      body: 'Sudah 5 detik. Waktunya cek resep!',
-      data: { screen: '/(tabs)/favorite' },
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: 5,
-      repeats: false,
-    },
-  });
-}
-
-export async function completeMissionAndCancelAlert(
-  notificationId: string | null,
-): Promise<void> {
-  if (Notifications && notificationId) {
-    await Notifications.cancelScheduledNotificationAsync(notificationId);
-  }
-}
-
 export function routeToMissionScreen(data: Record<string, unknown> | undefined): void {
   const screen = typeof data?.screen === 'string' ? data.screen : '';
   const recipeId = typeof data?.recipeId === 'string' ? data.recipeId : '';
   if (recipeId) {
     router.push({ pathname: '/recipes/[id]', params: { id: recipeId } });
-  } else if (screen === '/(tabs)/favorite' || screen === 'favorite') {
-    router.push('/(tabs)/favorite');
+  } else if (
+    screen === '/(tabs)/koleksi' ||
+    screen === '/(tabs)/favorite' ||
+    screen === 'favorite'
+  ) {
+    router.push({
+      pathname: '/(tabs)/koleksi',
+      params: { segmen: data?.segmen === 'berbagi' ? 'berbagi' : 'favorit' },
+    });
   } else if (screen === '/(tabs)/search' || screen === 'search') {
     router.push('/(tabs)/search');
   } else if (screen === '/(tabs)/profile' || screen === 'profile') {
@@ -256,38 +181,15 @@ export function routeToMissionScreen(data: Record<string, unknown> | undefined):
   }
 }
 
-const LAST_RECEIVED_KEY = 'thinkcook:last-notification';
-
-export async function getLastReceivedNotification(): Promise<string | null> {
-  const raw = await AsyncStorage.getItem(LAST_RECEIVED_KEY);
-  if (!raw) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(raw) as { title?: string; body?: string };
-    return [parsed.title, parsed.body].filter(Boolean).join(' — ') || null;
-  } catch {
-    return null;
-  }
-}
-
-// Listener foreground + ketukan dari tray. Mengembalikan fungsi cleanup.
+// Listener ketukan + ketukan dari tray. Mengembalikan fungsi cleanup.
 export function registerNotificationListeners(): () => void {
   if (!Notifications || Platform.OS === 'web') {
     return () => {};
   }
-  const received = Notifications.addNotificationReceivedListener((event) => {
-    const { title, body } = event.request.content;
-    void AsyncStorage.setItem(
-      LAST_RECEIVED_KEY,
-      JSON.stringify({ title: title ?? '', body: body ?? '' }),
-    );
-  });
   const response = Notifications.addNotificationResponseReceivedListener((event) => {
     routeToMissionScreen(event.notification.request.content.data);
   });
   return () => {
-    received.remove();
     response.remove();
   };
 }
@@ -311,47 +213,3 @@ export async function handleColdStartNotification(): Promise<void> {
   routeToMissionScreen(event.notification.request.content.data);
 }
 
-// Notifikasi berbasis kondisi data: muncul saat daftar favorit kosong,
-// hilang sendiri saat sudah ada favorit. Identifier tetap supaya
-// notifikasi yang sama tidak menumpuk dobel.
-const FAVORIT_KOSONG_ID = 'thinkcook-favorit-kosong';
-const KONDISI_CHANNEL_ID = 'kondisi-data';
-
-export async function syncFavoritKosongNotification(
-  jumlahFavorit: number,
-): Promise<'muncul' | 'hilang' | 'gagal'> {
-  if (!Notifications || Platform.OS === 'web') return 'gagal';
-  try {
-    if (jumlahFavorit > 0) {
-      await Notifications.dismissNotificationAsync(FAVORIT_KOSONG_ID);
-      return 'hilang';
-    }
-    const granted = await ensurePermission();
-    if (!granted) return 'gagal';
-    let channelId: string | undefined;
-    if (Platform.OS === 'android') {
-      try {
-        await Notifications.setNotificationChannelAsync(KONDISI_CHANNEL_ID, {
-          name: 'Kondisi Data',
-          importance: Notifications.AndroidImportance.DEFAULT,
-        });
-        channelId = KONDISI_CHANNEL_ID;
-      } catch {
-        channelId = undefined;
-      }
-    }
-    await Notifications.scheduleNotificationAsync({
-      identifier: FAVORIT_KOSONG_ID,
-      content: {
-        title: 'Belum ada resep favorit',
-        body: 'Daftar favoritmu masih kosong. Ketuk untuk mulai menyimpan resep.',
-        data: { screen: '/(tabs)/favorite' },
-        ...(channelId ? { channelId } : {}),
-      },
-      trigger: null,
-    });
-    return 'muncul';
-  } catch {
-    return 'gagal';
-  }
-}

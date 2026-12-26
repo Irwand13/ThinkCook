@@ -208,6 +208,21 @@ export default function HomeScreen() {
         Goyang HP untuk mengacak resep pilihan.
       </Text>
 
+      <Pressable
+        style={homeStyles.berbagiShortcut}
+        onPress={() =>
+          router.push({ pathname: '/(tabs)/koleksi', params: { segmen: 'berbagi' } })
+        }
+        accessibilityRole="button"
+        accessibilityLabel="Buka resep dari pengguna"
+      >
+        <Ionicons name="share-social-outline" size={18} color={colors.primaryDark} />
+        <Text style={homeStyles.berbagiShortcutText}>
+          Resep dari pengguna, lihat dan bagikan punyamu
+        </Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.secondary} />
+      </Pressable>
+
       <View style={homeStyles.categoryBlock}>
         <Text style={styles.categoryTitle}>Kategori</Text>
         <ScrollView
@@ -424,6 +439,23 @@ const homeStyles = StyleSheet.create({
     color: colors.secondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
+  },
+  berbagiShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: spacing.md,
+    minHeight: 48,
+  },
+  berbagiShortcutText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: fonts.bodySemi,
+    color: colors.primaryDark,
+    marginHorizontal: 8,
   },
   categoryBlock: {
     marginBottom: 6,

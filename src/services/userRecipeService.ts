@@ -13,6 +13,14 @@ export interface UserRecipe {
   createdAt: number;
 }
 
+export interface UserRecipeInput {
+  title: string;
+  category: string;
+  ingredients: string;
+  instructions: string;
+  imageUrl: string | null;
+}
+
 const KEY = 'thinkcook:user-recipes';
 
 interface UserRecipeRow {
@@ -77,13 +85,9 @@ export async function getUserRecipes(): Promise<{
   }
 }
 
-export async function addUserRecipe(input: {
-  title: string;
-  category: string;
-  ingredients: string;
-  instructions: string;
-  imageUrl: string | null;
-}): Promise<{ recipes: UserRecipe[]; online: boolean }> {
+export async function addUserRecipe(
+  input: UserRecipeInput,
+): Promise<{ recipes: UserRecipe[]; online: boolean }> {
   const me = await currentUser();
   if (me) {
     const { error } = await supabase.from('user_recipes').insert({
@@ -125,4 +129,43 @@ export async function removeUserRecipe(
   const next = recipes.filter((recipe) => recipe.id !== id);
   await AsyncStorage.setItem(KEY, JSON.stringify(next));
   return { recipes: next, online };
+}
+
+export async function getUserRecipeById(id: string): Promise<UserRecipe | null> {
+  const { recipes } = await getUserRecipes();
+  return recipes.find((recipe) => recipe.id === id) ?? null;
+}
+
+// Edit resep sendiri. Online butuh policy update di user_recipes.sql;
+// kalau belum dijalankan, perubahan disimpan lokal dulu.
+export async function updateUserRecipe(
+  id: string,
+  input: UserRecipeInput,
+): Promise<{ recipe: UserRecipe | null; online: boolean }> {
+  const me = await currentUser();
+  if (me) {
+    const { error } = await supabase
+      .from('user_recipes')
+      .update({
+        title: input.title,
+        category: input.category,
+        ingredients: input.ingredients,
+        instructions: input.instructions,
+        image_url: input.imageUrl,
+      })
+      .eq('id', id)
+      .eq('user_id', me.id);
+    if (!error) {
+      return { recipe: await getUserRecipeById(id), online: true };
+    }
+  }
+  const { recipes } = await getUserRecipes();
+  const next = recipes.map((recipe) =>
+    recipe.id === id ? { ...recipe, ...input } : recipe,
+  );
+  await AsyncStorage.setItem(KEY, JSON.stringify(next));
+  return {
+    recipe: next.find((recipe) => recipe.id === id) ?? null,
+    online: false,
+  };
 }

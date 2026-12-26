@@ -111,7 +111,7 @@ function AppShell() {
           }}
         />
         <Stack.Screen
-          name="notifikasi-kondisi"
+          name="berbagi/[id]"
           options={{
             headerShown: false,
           }}

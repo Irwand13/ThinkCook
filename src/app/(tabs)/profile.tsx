@@ -8,13 +8,8 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Swi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cardShadow, colors, fonts, radius, spacing } from '../../constants/styles';
 import { useAuth } from '../../contexts/AuthContext';
-import * as Clipboard from 'expo-clipboard';
 import {
-  completeMissionAndCancelAlert,
-  getLastReceivedNotification,
   isReminderEnabled,
-  registerForPushNotificationsAsync,
-  scheduleFiveSecondNotification,
   setDailyReminder,
 } from '../../services/notificationService';
 
@@ -29,10 +24,6 @@ export default function ProfileScreen() {
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
-  const [pushToken, setPushToken] = useState('');
-  const [pushStatus, setPushStatus] = useState('');
-  const [scheduledId, setScheduledId] = useState<string | null>(null);
-  const [lastReceived, setLastReceived] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -104,11 +95,6 @@ export default function ProfileScreen() {
     useCallback(() => {
       let aktif = true;
 
-      getLastReceivedNotification().then((text) => {
-        if (aktif) {
-          setLastReceived(text);
-        }
-      });
       isReminderEnabled().then((enabled) => {
         if (aktif) {
           setReminderOn(enabled);
@@ -196,97 +182,6 @@ export default function ProfileScreen() {
             <Text style={profileStyles.reminderError}>{reminderError}</Text>
           ) : null}
 
-          <View style={[profileStyles.row, profileStyles.rowDivider]}>
-            <View style={profileStyles.reminderTextWrap}>
-              <Text style={profileStyles.rowLabel}>Notifikasi push</Text>
-              <Text style={profileStyles.reminderSubtext}>
-                Ambil token perangkat untuk tes push jarak jauh
-              </Text>
-            </View>
-            <Pressable
-              style={profileStyles.smallButton}
-              onPress={() => {
-                void registerForPushNotificationsAsync().then((result) => {
-                  if (result.ok) {
-                    setPushToken(result.token);
-                    setPushStatus('Token berhasil diambil.');
-                  } else {
-                    setPushStatus(result.detail);
-                  }
-                });
-              }}
-            >
-              <Text style={profileStyles.smallButtonText}>Ambil token</Text>
-            </Pressable>
-          </View>
-          {pushToken ? (
-            <Pressable
-              onPress={() => {
-                void Clipboard.setStringAsync(pushToken).then(() =>
-                  setPushStatus('Token tersalin.'),
-                );
-              }}
-            >
-              <Text selectable style={profileStyles.tokenText}>{pushToken}</Text>
-              <Text style={profileStyles.reminderSubtext}>Ketuk token untuk menyalin</Text>
-            </Pressable>
-          ) : null}
-          {pushStatus ? <Text style={profileStyles.reminderSubtext}>{pushStatus}</Text> : null}
-          {lastReceived ? (
-            <Text style={profileStyles.reminderSubtext}>
-              Terakhir diterima: {lastReceived}
-            </Text>
-          ) : null}
-
-          <View style={[profileStyles.row, profileStyles.rowDivider]}>
-            <View style={profileStyles.reminderTextWrap}>
-              <Text style={profileStyles.rowLabel}>Tes notifikasi 5 detik</Text>
-              <Text style={profileStyles.reminderSubtext}>
-                Jadwalkan, lalu batalkan sebelum berbunyi
-              </Text>
-            </View>
-            <Pressable
-              style={profileStyles.smallButton}
-              onPress={() => {
-                if (scheduledId) {
-                  void completeMissionAndCancelAlert(scheduledId).then(() => {
-                    setScheduledId(null);
-                    setPushStatus('Notifikasi terjadwal dibatalkan.');
-                  });
-                } else {
-                  void scheduleFiveSecondNotification().then((id) => {
-                    if (id) {
-                      setScheduledId(id);
-                      setPushStatus('Notifikasi dijadwalkan 5 detik lagi.');
-                    } else {
-                      setPushStatus('Izin notifikasi belum diberikan.');
-                    }
-                  });
-                }
-              }}
-            >
-              <Text style={profileStyles.smallButtonText}>
-                {scheduledId ? 'Batalkan' : 'Jadwalkan'}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={profileStyles.infoCard}>
-          <View style={profileStyles.row}>
-            <View style={profileStyles.reminderTextWrap}>
-              <Text style={profileStyles.rowLabel}>Notifikasi kondisi data</Text>
-              <Text style={profileStyles.reminderSubtext}>
-                Muncul saat favorit kosong, hilang saat terisi
-              </Text>
-            </View>
-            <Pressable
-              style={profileStyles.smallButton}
-              onPress={() => router.push('/notifikasi-kondisi')}
-            >
-              <Text style={profileStyles.smallButtonText}>Buka</Text>
-            </Pressable>
-          </View>
         </View>
 
 
