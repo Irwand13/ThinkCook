@@ -21,6 +21,7 @@ import { cardShadow, colors, fonts, radius, spacing, styles } from '../../consta
 import { useResponsive } from '../../constants/responsive';
 import { useShake } from '../../hooks/useShake';
 import { getCategories, getRandomRecipe, getRecipes } from '../../services/recipeService';
+import { categoryLabel } from '../../services/ingredientTranslation';
 import { Recipe, RecipeSummary } from '../../types/recipe';
 
 const APP_NAME = 'ThinkCook';
@@ -180,7 +181,7 @@ export default function HomeScreen() {
               </Text>
               <View style={homeStyles.chipRow}>
                 <View style={homeStyles.chipSolid}>
-                  <Text style={homeStyles.chipSolidText}>{heroRecipe.category}</Text>
+                  <Text style={homeStyles.chipSolidText}>{categoryLabel(heroRecipe.category)}</Text>
                 </View>
                 <View style={homeStyles.chipSolid}>
                   <Text style={homeStyles.chipSolidText}>{heroRecipe.area}</Text>
@@ -227,7 +228,7 @@ export default function HomeScreen() {
                 setSelectedCategory(category);
               }}
               accessibilityRole="button"
-              accessibilityLabel={`Filter kategori ${category}`}
+              accessibilityLabel={`Filter kategori ${categoryLabel(category)}`}
               accessibilityState={{ selected: selectedCategory === category }}
             >
               {selectedCategory === category && (
@@ -244,7 +245,7 @@ export default function HomeScreen() {
                   selectedCategory === category && styles.categoryTextActive,
                 ]}
               >
-                {category}
+                {categoryLabel(category)}
               </Text>
             </Pressable>
           ))}
@@ -298,7 +299,7 @@ export default function HomeScreen() {
         <Ionicons name="search" size={20} color={colors.secondary} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Cari resep..."
+          placeholder="Cari ayam, nasi goreng, rendang..."
           placeholderTextColor={colors.secondary}
           value={search}
           onChangeText={setSearch}

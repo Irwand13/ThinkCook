@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, spacing } from '../constants/styles';
 import { useRecipePhoto } from '../hooks/useRecipePhoto';
+import { categoryLabel } from '../services/ingredientTranslation';
 import { RecipeSummary } from '../types/recipe';
 
 // Satu baris daftar favorit: thumbnail kecil, nama + kategori, tombol hati
@@ -40,7 +41,7 @@ export default function FavoriteRow({
           {recipe.title}
         </Text>
         <Text style={rowStyles.subtitle} numberOfLines={1}>
-          {recipe.category}
+          {categoryLabel(recipe.category)}
         </Text>
       </View>
       <Pressable

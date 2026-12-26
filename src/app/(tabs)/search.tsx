@@ -136,7 +136,7 @@ export default function SearchScreen() {
             {`Tidak ada hasil untuk "${activeKeyword}"`}
           </Text>
           <Text style={styles.emptySubtext}>
-            Coba kata kunci lain yang lebih umum.
+            Coba kata Indonesia yang didukung, misalnya ayam, nasi goreng, rendang, udang, sup, atau kue.
           </Text>
           <Pressable
             style={({ pressed }) => [
@@ -189,7 +189,7 @@ export default function SearchScreen() {
         <Ionicons name="search" size={20} color={colors.secondary} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Ketik nama masakan..."
+          placeholder="Ketik ayam, nasi goreng, rendang..."
           placeholderTextColor={colors.secondary}
           value={query}
           onChangeText={setQuery}

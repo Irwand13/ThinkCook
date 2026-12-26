@@ -24,6 +24,7 @@ import {
   removeRecipePhoto,
   saveRecipePhoto,
 } from '../../services/recipePhotoService';
+import { categoryLabel } from '../../services/ingredientTranslation';
 import { getRecipeById } from '../../services/recipeService';
 import { shareRecipeBySms } from '../../services/shareService';
 import { Recipe } from '../../types/recipe';
@@ -305,7 +306,7 @@ export default function RecipeDetailScreen() {
 
         <View style={detailStyles.chipRow}>
           <View style={detailStyles.chipPrimary}>
-            <Text style={detailStyles.chipPrimaryText}>{recipe.category}</Text>
+            <Text style={detailStyles.chipPrimaryText}>{categoryLabel(recipe.category)}</Text>
           </View>
           <View style={detailStyles.chipSage}>
             <Text style={detailStyles.chipSageText}>{recipe.area}</Text>

@@ -5,6 +5,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
 import { useRecipePhoto } from '../hooks/useRecipePhoto';
 import { isFavorite, toggleFavorite } from '../services/favoriteService';
+import { categoryLabel } from '../services/ingredientTranslation';
 import { RecipeSummary } from '../types/recipe';
 
 export default function RecipeCard({
@@ -88,7 +89,7 @@ export default function RecipeCard({
           </Text>
           <View style={rowStyles.chip}>
             <Ionicons name="restaurant-outline" size={12} color={colors.sageText} />
-            <Text style={rowStyles.chipText}>{recipe.category}</Text>
+            <Text style={rowStyles.chipText}>{categoryLabel(recipe.category)}</Text>
           </View>
         </View>
         {heartButton}
@@ -123,7 +124,7 @@ export default function RecipeCard({
         <View style={cardStyles.metaRow}>
           <View style={cardStyles.chip}>
             <Ionicons name="restaurant-outline" size={13} color={colors.sageText} />
-            <Text style={cardStyles.chipText}>{recipe.category}</Text>
+            <Text style={cardStyles.chipText}>{categoryLabel(recipe.category)}</Text>
           </View>
         </View>
       </View>

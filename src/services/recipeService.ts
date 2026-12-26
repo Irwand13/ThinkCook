@@ -18,7 +18,7 @@ import {
   writeCache,
 } from './cacheService';
 import { Recipe, RecipeSummary } from '../types/recipe';
-import { translateIngredient } from './ingredientTranslation';
+import { translateIngredient, translateSearchQuery } from './ingredientTranslation';
 
 const TTL_LIST = 12 * 60 * 60 * 1000;
 const TTL_DETAIL = 7 * 24 * 60 * 60 * 1000;
@@ -85,11 +85,12 @@ export async function getRecipesByArea(area: string): Promise<RecipeSummary[]> {
 }
 
 export async function searchRecipes(query: string): Promise<RecipeSummary[]> {
+  const translated = translateSearchQuery(query);
   try {
     return await cachedFetch(
-      cacheKey('recipes', 'search', query),
+      cacheKey('recipes', 'search', translated),
       async () => {
-        const meals = await searchMealsFromApi(query);
+        const meals = await searchMealsFromApi(translated);
         return meals.map((meal) =>
           mapMealSummary(meal, meal.strCategory ?? 'Lainnya'),
         );
@@ -222,7 +223,7 @@ export async function refreshStaleCaches(): Promise<void> {
           if (entry && now - entry.savedAt < TTL_LIST) {
             return;
           }
-          const meals = await searchMealsFromApi(arg);
+          const meals = await searchMealsFromApi(translateSearchQuery(arg));
           await writeCache(
             key,
             meals.map((meal) =>
