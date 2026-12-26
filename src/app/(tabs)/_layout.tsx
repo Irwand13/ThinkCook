@@ -50,7 +50,7 @@ export default function TabsLayout() {
         // 58x39 kita kejepit di dalamnya sampai glyph-nya hilang. Kotak ini
         // diperbesar supaya pill muat utuh; tinggi bar ikut naik 72 -> 88.
         tabBarIconStyle: {
-          width: 62,
+          width: 52,
           height: 42,
         },
         tabBarItemStyle: {
@@ -58,7 +58,7 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: fonts.bodySemi,
-          fontSize: 11,
+          fontSize: 10,
           marginTop: 3,
         },
       }}
@@ -116,6 +116,20 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="berbagi"
+        options={{
+          title: 'Berbagi',
+          tabBarAccessibilityLabel: 'Tab Berbagi Resep',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              focused={focused}
+              activeName="share-social"
+              inactiveName="share-social-outline"
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'Profil',
@@ -135,7 +149,7 @@ export default function TabsLayout() {
 
 const tabStyles = StyleSheet.create({
   iconWrap: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: radius.pill,
     alignItems: 'center',
