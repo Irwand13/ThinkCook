@@ -1,22 +1,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RecipeSummary } from '../types/recipe';
+import { pullUserData, pushUserData, unionById } from './userDataSync';
 
 const FAVORITES_KEY = 'thinkcook:favorites';
 
 export async function getFavorites(): Promise<RecipeSummary[]> {
+  let local: RecipeSummary[] = [];
   try {
     const raw = await AsyncStorage.getItem(FAVORITES_KEY);
-    if (!raw) {
-      return [];
-    }
-    return JSON.parse(raw) as RecipeSummary[];
+    local = raw ? (JSON.parse(raw) as RecipeSummary[]) : [];
   } catch {
-    return [];
+    local = [];
   }
+  const remote = await pullUserData<RecipeSummary[]>('favorites');
+  const merged = unionById(local, Array.isArray(remote) ? remote : null);
+  if (merged.length !== local.length) {
+    await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(merged)).catch(() => {});
+  }
+  return merged;
 }
 
 async function saveFavorites(favorites: RecipeSummary[]): Promise<void> {
   await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+  void pushUserData('favorites', favorites);
 }
 
 export async function addFavorite(recipe: RecipeSummary): Promise<void> {

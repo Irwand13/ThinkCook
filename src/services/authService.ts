@@ -152,6 +152,27 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   return exchanged.session?.user ? toAuthUser(exchanged.session.user) : null;
 }
 
+export async function resetPassword(email: string): Promise<void> {
+  requireConfig();
+  const cleanEmail = email.trim().toLowerCase();
+  if (!isValidEmail(cleanEmail)) {
+    throw new Error('Isi email kamu dulu, lalu tekan Lupa kata sandi.');
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo: Linking.createURL('auth/callback'),
+  });
+  if (error) throw friendlyError(error);
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  requireConfig();
+  if (password.length < 6) {
+    throw new Error('Kata sandi minimal 6 karakter.');
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw friendlyError(error);
+}
+
 export async function logout(): Promise<void> {
   await supabase.auth.signOut({ scope: 'local' });
 }

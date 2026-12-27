@@ -18,6 +18,7 @@ import { DetailSkeleton } from '../../components/Skeleton';
 import { cardShadow, colors, fonts, radius, spacing, type } from '../../constants/styles';
 import { useResponsive } from '../../constants/responsive';
 import { useRecipePhoto } from '../../hooks/useRecipePhoto';
+import { getCookingProgress, saveCookingProgress } from '../../services/cookingProgressService';
 import { isFavorite, toggleFavorite } from '../../services/favoriteService';
 import { notifyFavoriteAdded } from '../../services/notificationService';
 import {
@@ -133,7 +134,7 @@ export default function RecipeDetailScreen() {
         }
         setRecipe(data);
         setIsFav(await isFavorite(data.id));
-        setCheckedIngredients([]);
+        setCheckedIngredients(await getCookingProgress(data.id));
         setDoneSteps([]);
         setCookingMode(false);
         setError(null);
@@ -194,11 +195,11 @@ export default function RecipeDetailScreen() {
   };
 
   const toggleIngredient = (index: number): void => {
-    setCheckedIngredients((prev) =>
-      prev.includes(index)
-        ? prev.filter((i) => i !== index)
-        : [...prev, index],
-    );
+    const next = checkedIngredients.includes(index)
+      ? checkedIngredients.filter((i) => i !== index)
+      : [...checkedIngredients, index];
+    setCheckedIngredients(next);
+    if (recipe) void saveCookingProgress(recipe.id, next);
   };
 
   const toggleStep = (index: number): void => {

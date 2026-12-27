@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fonts, radius, spacing, styles } from '../constants/styles';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { login, register, signInWithGoogle } from '../services/authService';
+import { login, register, resetPassword, signInWithGoogle } from '../services/authService';
 
 export default function LoginScreen() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -26,6 +26,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const submit = async (): Promise<void> => {
     setError(null);
@@ -56,6 +57,17 @@ export default function LoginScreen() {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan.');
     } finally {
       setGoogleBusy(false);
+    }
+  };
+
+  const handleForgot = async (): Promise<void> => {
+    setError(null);
+    setNotice(null);
+    try {
+      await resetPassword(email);
+      setNotice('Tautan atur ulang kata sandi terkirim. Cek kotak masuk email kamu.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Terjadi kesalahan.');
     }
   };
 
@@ -151,11 +163,29 @@ export default function LoginScreen() {
             />
           </View>
 
+          {notice ? (
+            <View style={loginStyles.errorBox} accessibilityRole="alert">
+              <Ionicons name="mail-outline" size={18} color={colors.primaryDark} />
+              <Text style={loginStyles.errorText}>{notice}</Text>
+            </View>
+          ) : null}
+
           {error ? (
             <View style={loginStyles.errorBox} accessibilityRole="alert">
               <Ionicons name="alert-circle-outline" size={18} color={colors.primaryDark} />
               <Text style={loginStyles.errorText}>{error}</Text>
             </View>
+          ) : null}
+
+          {mode === 'login' ? (
+            <Pressable
+              style={loginStyles.forgotRow}
+              onPress={() => void handleForgot()}
+              accessibilityRole="button"
+              accessibilityLabel="Lupa kata sandi"
+            >
+              <Text style={loginStyles.switchText}>Lupa kata sandi?</Text>
+            </Pressable>
           ) : null}
 
           <Pressable
@@ -343,6 +373,12 @@ const loginStyles = StyleSheet.create({
     fontFamily: fonts.bodyBold,
     color: colors.primaryDark,
     marginLeft: spacing.sm,
+  },
+  forgotRow: {
+    alignItems: 'flex-end',
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   switchRow: {
     alignItems: 'center',
