@@ -9,7 +9,8 @@ import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton } from '../../components/Skeleton';
 import { colors, spacing, styles } from '../../constants/styles';
 import { useResponsive } from '../../constants/responsive';
-import { getRecipes, searchRecipes } from '../../services/recipeService';
+import { detectArea } from '../../services/locationService';
+import { getRecipes, getRecipesByArea, searchRecipes } from '../../services/recipeService';
 import { clearRecentSearches, getRecentSearches, rememberSearch } from '../../services/searchHistoryService';
 import { RecipeSummary } from '../../types/recipe';
 
@@ -24,6 +25,8 @@ export default function SearchScreen() {
   const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [recommendations, setRecommendations] = useState<RecipeSummary[]>([]);
+  const [areaLabel, setAreaLabel] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
 
   // samakan dengan param q dari Beranda kalau berubah
   const [prevQ, setPrevQ] = useState(q);
@@ -73,6 +76,25 @@ export default function SearchScreen() {
     return () => clearTimeout(timer);
   }, [query]);
 
+  const findLocalRecipes = async (): Promise<void> => {
+    setLocating(true);
+    setError(null);
+    try {
+      const detected = await detectArea();
+      if (!detected.area) {
+        setError('Daerahmu belum dikenali, coba cari manual ya.');
+        return;
+      }
+      const local = await getRecipesByArea(detected.area);
+      setRecommendations(local.slice(0, 10));
+      setAreaLabel(detected.city ?? detected.country ?? detected.area);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal membaca lokasi.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const activeKeyword = query.trim();
 
   const renderContent = () => {
@@ -114,10 +136,15 @@ export default function SearchScreen() {
                 </View>
               ) : null}
               <View style={recommendStyles.sectionHead}>
-                <Text style={recommendStyles.sectionTitle}>Rekomendasi menu</Text>
+                <Text style={recommendStyles.sectionTitle}>{areaLabel ? `Resep khas ${areaLabel}` : 'Rekomendasi menu'}</Text>
                 <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
               </View>
               <Text style={recommendStyles.caption}>{recentSearches.length ? 'Lanjutkan pencarian atau intip ide masak ini.' : 'Belum ada pencarian? Coba salah satu menu ini.'}</Text>
+              <Pressable onPress={() => void findLocalRecipes()} disabled={locating} style={recommendStyles.locationButton} accessibilityRole="button" accessibilityLabel="Cari resep dari daerahku">
+                <Ionicons name="location-outline" size={17} color={colors.primaryDark} />
+                <Text style={recommendStyles.locationText}>{locating ? 'Membaca lokasi...' : 'Resep dari daerahku'}</Text>
+              </Pressable>
+              {error ? <Text style={recommendStyles.caption}>{error}</Text> : null}
               {recommendations.length === 0 ? <Text style={recommendStyles.caption}>Rekomendasi akan muncul saat koneksi tersedia.</Text> : null}
             </View>
           )}
@@ -224,4 +251,6 @@ const recommendStyles = {
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm },
   historyChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 38, paddingHorizontal: spacing.md },
   historyText: { color: colors.text, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
+  locationButton: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, alignSelf: 'flex-start' as const, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 40, paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  locationText: { color: colors.primaryDark, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
 };

@@ -53,7 +53,13 @@
           "cameraPermission": "ThinkCook butuh akses kamera untuk memotret masakanmu."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "ThinkCook memakai lokasi untuk menampilkan resep khas daerahmu."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
