@@ -140,10 +140,16 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   if (result.type !== 'success') {
     return null;
   }
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session?.user ? toAuthUser(session.user) : null;
+  const code = new URL(result.url).searchParams.get('code');
+  if (!code) {
+    throw new Error('Masuk dengan Google tidak mengembalikan kode sesi.');
+  }
+  const { data: exchanged, error: exchangeError } =
+    await supabase.auth.exchangeCodeForSession(code);
+  if (exchangeError) {
+    throw friendlyError(exchangeError);
+  }
+  return exchanged.session?.user ? toAuthUser(exchanged.session.user) : null;
 }
 
 export async function logout(): Promise<void> {
