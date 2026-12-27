@@ -15,6 +15,10 @@ function fetchWithTimeout(
   url: string,
   timeoutMs: number = TIMEOUT_MS,
 ): Promise<Response> {
+  if (!url) {
+    return Promise.reject(new Error('Alamat server kosong.'));
+  }
+
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
     setTimeout(() => {
       reject(
