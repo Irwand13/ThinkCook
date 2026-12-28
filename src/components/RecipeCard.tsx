@@ -74,66 +74,67 @@ export default function RecipeCard({
 
   if (variant === 'row') {
     return (
+      <View style={rowStyles.card}>
+        <Pressable
+          style={({ pressed }) => [
+            rowStyles.main,
+            pressed && rowStyles.cardPressed,
+          ]}
+          onPress={handleViewDetail}
+          accessibilityRole="button"
+          accessibilityLabel={`Buka detail resep ${recipe.title}`}
+        >
+          <Image
+            source={{ uri: photoUri }}
+            style={rowStyles.image}
+            accessible={false}
+          />
+          <View style={rowStyles.body}>
+            <Text style={rowStyles.title} numberOfLines={2}>
+              {recipe.title}
+            </Text>
+            <View style={rowStyles.chip}>
+              <Ionicons name="restaurant-outline" size={12} color={colors.sageText} />
+              <Text style={rowStyles.chipText}>{categoryLabel(recipe.category)}</Text>
+            </View>
+          </View>
+        </Pressable>
+        {heartButton}
+      </View>
+    );
+  }
+
+  return (
+    <View style={cardStyles.card}>
       <Pressable
-        style={({ pressed }) => [
-          rowStyles.card,
-          pressed && rowStyles.cardPressed,
-        ]}
+        style={({ pressed }) => pressed && cardStyles.cardPressed}
         onPress={handleViewDetail}
         accessibilityRole="button"
         accessibilityLabel={`Buka detail resep ${recipe.title}`}
       >
         <Image
           source={{ uri: photoUri }}
-          style={rowStyles.image}
+          style={cardStyles.image}
           accessible={false}
         />
-        <View style={rowStyles.body}>
-          <Text style={rowStyles.title} numberOfLines={2}>
-            {recipe.title}
-          </Text>
-          <View style={rowStyles.chip}>
-            <Ionicons name="restaurant-outline" size={12} color={colors.sageText} />
-            <Text style={rowStyles.chipText}>{categoryLabel(recipe.category)}</Text>
+
+        <View style={cardStyles.body}>
+          <View style={cardStyles.titleRow}>
+            <Text style={cardStyles.title} numberOfLines={2}>
+              {recipe.title}
+            </Text>
+          </View>
+
+          <View style={cardStyles.metaRow}>
+            <View style={cardStyles.chip}>
+              <Ionicons name="restaurant-outline" size={13} color={colors.sageText} />
+              <Text style={cardStyles.chipText}>{categoryLabel(recipe.category)}</Text>
+            </View>
           </View>
         </View>
-        {heartButton}
       </Pressable>
-    );
-  }
-
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        cardStyles.card,
-        pressed && cardStyles.cardPressed,
-      ]}
-      onPress={handleViewDetail}
-      accessibilityRole="button"
-      accessibilityLabel={`Buka detail resep ${recipe.title}`}
-    >
-      <Image
-        source={{ uri: photoUri }}
-        style={cardStyles.image}
-        accessible={false}
-      />
-
-      <View style={cardStyles.body}>
-        <View style={cardStyles.titleRow}>
-          <Text style={cardStyles.title} numberOfLines={2}>
-            {recipe.title}
-          </Text>
-          {heartButton}
-        </View>
-
-        <View style={cardStyles.metaRow}>
-          <View style={cardStyles.chip}>
-            <Ionicons name="restaurant-outline" size={13} color={colors.sageText} />
-            <Text style={cardStyles.chipText}>{categoryLabel(recipe.category)}</Text>
-          </View>
-        </View>
-      </View>
-    </Pressable>
+      <View style={cardStyles.heartWrap}>{heartButton}</View>
+    </View>
   );
 }
 
@@ -162,6 +163,12 @@ const cardStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    paddingRight: 56,
+  },
+  heartWrap: {
+    position: 'absolute',
+    right: 15,
+    top: 195,
   },
   title: {
     flex: 1,
@@ -172,9 +179,9 @@ const cardStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     paddingTop: 3,
   },
   heartButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: spacing.sm,
@@ -226,6 +233,11 @@ const rowStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   cardPressed: {
     opacity: 0.92,
     transform: [{ scale: 0.98 }],
+  },
+  main: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   image: {
     width: 88,

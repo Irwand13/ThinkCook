@@ -73,11 +73,12 @@ const errorStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   retryButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     paddingVertical: 11,
     paddingHorizontal: spacing.xl,
     borderRadius: radius.md,
     marginTop: spacing.xl,
+    minHeight: 44,
   },
   retryText: {
     color: colors.onAccent,

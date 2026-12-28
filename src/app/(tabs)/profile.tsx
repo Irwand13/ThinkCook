@@ -264,7 +264,7 @@ const profileStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -377,10 +377,12 @@ const profileStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     marginTop: 2,
   },
   smallButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 9,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   smallButtonText: {
     color: colors.onAccent,

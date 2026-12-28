@@ -260,7 +260,7 @@ const cameraStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
   },
   primaryButton: {
     alignItems: 'center',

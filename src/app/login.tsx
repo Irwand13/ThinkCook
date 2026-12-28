@@ -273,8 +273,8 @@ const loginStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     marginBottom: spacing.xxxl,
   },
   logo: {
-    width: 72,
-    height: 72,
+    width: 96,
+    height: 96,
     borderRadius: radius.lg,
     marginBottom: spacing.lg,
   },

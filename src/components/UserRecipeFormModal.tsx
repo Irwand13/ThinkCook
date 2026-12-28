@@ -205,7 +205,7 @@ const stylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     textAlignVertical: 'top',
   },
   button: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 13,
     alignItems: 'center',

@@ -135,7 +135,7 @@ const stylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 14,
     minHeight: 52,
@@ -201,11 +201,12 @@ const stylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   shareButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 9,
     marginRight: spacing.md,
+    minHeight: 44,
   },
   shareButtonText: {
     color: colors.onAccent,

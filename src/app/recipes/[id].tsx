@@ -896,7 +896,7 @@ const detailStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     width: 27,
     height: 27,
     borderRadius: 14,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryStrong,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,

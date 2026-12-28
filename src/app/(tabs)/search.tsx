@@ -255,7 +255,7 @@ const recommendStylesByTheme = createThemedStyles((colors) => StyleSheet.create(
   clearText: { fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold', color: colors.primaryStrong },
   caption: { fontSize: 13, fontFamily: 'PlusJakartaSans_400Regular', lineHeight: 19, color: colors.secondary, marginBottom: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  historyChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 38, paddingHorizontal: spacing.md },
+  historyChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 44, paddingHorizontal: spacing.md },
   historyText: { color: colors.text, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
   locationButton: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 40, paddingHorizontal: spacing.md, marginBottom: spacing.md },
   locationText: { color: colors.primaryStrong, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
