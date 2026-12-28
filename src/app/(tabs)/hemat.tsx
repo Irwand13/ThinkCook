@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
-import RecipeCard from '../../components/RecipeCard';
-import { fonts, radius, spacing } from '../../constants/styles';
-import { createThemedStyles } from '../../constants/theme';
-import { useTheme } from '../../contexts/ThemeContext';
+import { cardShadow, colors, fonts, radius, spacing, styles, type } from '../../constants/styles';
+import { categoryLabel } from '../../services/ingredientTranslation';
 import { findRecipesByIngredients, getRecipeById } from '../../services/recipeService';
 import { getKosPlan, getWeeklyBudget, saveKosPlan, saveWeeklyBudget } from '../../services/kosPlanService';
 import { RecipeSummary } from '../../types/recipe';
@@ -14,8 +14,6 @@ import { RecipeSummary } from '../../types/recipe';
 const rupiah = (value: number) => `Rp${Math.round(value).toLocaleString('id-ID')}`;
 
 export default function HematScreen() {
-  const { theme, colors, styles } = useTheme();
-  const page = pageByTheme[theme];
   const [ingredients, setIngredients] = useState('');
   const [results, setResults] = useState<RecipeSummary[]>([]);
   const [plan, setPlan] = useState<RecipeSummary[]>([]);
@@ -25,6 +23,7 @@ export default function HematScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +63,7 @@ export default function HematScreen() {
     setError(null);
     try {
       setResults(await findRecipesByIngredients(ingredients));
+      setSearched(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal mencari resep.');
     } finally {
@@ -90,87 +90,177 @@ export default function HematScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar style="dark" />
       <FlatList
         data={results}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={page.content}
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={(
           <>
             <Text style={styles.pageTitle}>Menu Anak Kos</Text>
-            <Text style={styles.pageSubtitle}>Cari ide dari bahan yang ada, atur budget, dan susun daftar belanja.</Text>
+            <Text style={styles.pageSubtitle}>Masak dari bahan yang ada, jaga budget, susun belanja mingguan.</Text>
 
-            <View style={page.section}>
-              <Text style={page.heading}>Budget mingguan</Text>
-              <Text style={page.helper}>Target rata-rata per makan untuk 7 hari × 3 kali makan. Ini panduan budget, bukan harga resep.</Text>
-              <View style={page.row}>
-                <Text style={page.currency}>Rp</Text>
-                <TextInput keyboardAppearance={theme} value={budgetInput} onChangeText={setBudgetInput} keyboardType="number-pad" placeholder="Contoh: 250000" placeholderTextColor={colors.secondary} style={page.budgetInput} accessibilityLabel="Budget makan mingguan" />
-                <Pressable onPress={() => void storeBudget()} style={page.saveButton} accessibilityRole="button"><Text style={page.saveText}>{saved ? 'Tersimpan' : 'Simpan'}</Text></Pressable>
+            <View style={page.budgetStrip}>
+              <View style={page.budgetIcon}>
+                <Ionicons name="wallet-outline" size={20} color={colors.sageText} />
               </View>
-              {targetPerMeal ? <Text style={page.target}>Target sekitar {rupiah(targetPerMeal)} per makan</Text> : null}
+              <View style={page.budgetInfo}>
+                <Text style={page.budgetLabel}>Budget mingguan</Text>
+                <Text style={page.budgetValue}>
+                  {budget ? rupiah(budget) : 'Belum diatur'}
+                  {targetPerMeal ? <Text style={page.budgetTarget}>  ·  ±{rupiah(targetPerMeal)}/makan</Text> : null}
+                </Text>
+              </View>
+              <View style={page.budgetEdit}>
+                <Text style={page.currency}>Rp</Text>
+                <TextInput value={budgetInput} onChangeText={setBudgetInput} keyboardType="number-pad" placeholder="250000" placeholderTextColor={colors.secondary} style={page.budgetInput} accessibilityLabel="Budget makan mingguan" />
+                <Pressable onPress={() => void storeBudget()} style={page.saveButton} accessibilityRole="button" accessibilityLabel="Simpan budget">
+                  <Ionicons name={saved ? 'checkmark' : 'pencil'} size={17} color={colors.white} />
+                </Pressable>
+              </View>
             </View>
+            <Text style={page.budgetNote}>Target per makan untuk 7 hari × 3 kali makan, panduan saja, bukan harga resep.</Text>
 
-            <View style={page.section}>
+            <View style={page.searchCard}>
               <Text style={page.heading}>Masak dari bahan yang ada</Text>
-              <Text style={page.helper}>Bisa pakai bahasa Indonesia atau Inggris. Pisahkan bahan dengan koma.</Text>
-              <TextInput keyboardAppearance={theme} value={ingredients} onChangeText={setIngredients} placeholder="ayam, telur, nasi" placeholderTextColor={colors.secondary} style={page.ingredientInput} accessibilityLabel="Bahan yang tersedia" />
+              <Text style={page.helper}>Bisa bahasa Indonesia atau Inggris, pisahkan bahan dengan koma.</Text>
+              <TextInput value={ingredients} onChangeText={setIngredients} placeholder="ayam, telur, nasi" placeholderTextColor={colors.secondary} style={page.ingredientInput} accessibilityLabel="Bahan yang tersedia" returnKeyType="search" onSubmitEditing={() => void searchByIngredients()} />
               <Pressable onPress={() => void searchByIngredients()} disabled={loading} style={page.searchButton} accessibilityRole="button">
-                {loading ? <ActivityIndicator color={colors.onAccent} /> : <><Ionicons name="search" color={colors.onAccent} size={18} /><Text style={page.searchText}>Cari resep</Text></>}
+                {loading ? <ActivityIndicator color={colors.white} /> : <><Ionicons name="search" color={colors.white} size={18} /><Text style={page.searchText}>Cari resep</Text></>}
               </Pressable>
               {error ? <ErrorMessage message={error} onRetry={() => void searchByIngredients()} /> : null}
-              {!loading && results.length > 0 ? <Text style={page.helper}>{results.length} resep ditemukan; resep dengan kecocokan bahan lebih banyak tampil di atas.</Text> : null}
             </View>
 
-            <View style={page.section}>
-              <Text style={page.heading}>Rencana menu & daftar belanja</Text>
-              <Text style={page.helper}>Tambahkan resep dari hasil pencarian. Bahan yang sama digabung otomatis; cek stokmu sebelum belanja.</Text>
-              {plan.length === 0 ? <Text style={page.empty}>Belum ada resep. Cari bahan di atas, lalu tambahkan menu pilihanmu.</Text> : plan.map((item) => (
-                <View key={item.id} style={page.planItem}>
-                  <Text numberOfLines={2} style={page.planName}>{item.title}</Text>
-                  <Pressable onPress={() => void togglePlan(item)} accessibilityRole="button" accessibilityLabel={`Hapus ${item.title} dari rencana`}><Ionicons name="close-circle-outline" size={23} color={colors.primaryStrong} /></Pressable>
-                </View>
-              ))}
-              {shopping.length > 0 ? <View style={page.shoppingBox}><Text style={page.shoppingHeading}>Daftar belanja gabungan</Text>{shopping.map((name) => <Text key={name} style={page.shoppingItem}>• {name}</Text>)}</View> : null}
-            </View>
-            {results.length > 0 ? <Text style={page.heading}>Hasil pencarian</Text> : null}
+            {results.length > 0 ? (
+              <View style={page.resultsHead}>
+                <Text style={page.heading}>Hasil pencarian</Text>
+                <Text style={page.helper}>{results.length} resep, kecocokan bahan terbanyak di atas. Ketuk kartu untuk detail, tambah yang cocok ke rencana.</Text>
+              </View>
+            ) : searched && !loading ? (
+              <View style={page.emptyBox}>
+                <Ionicons name="search-outline" size={22} color={colors.sageText} />
+                <Text style={page.emptyText}>Tidak ada resep yang cocok. Coba kurangi bahan atau pakai nama bahan yang lebih umum.</Text>
+              </View>
+            ) : null}
           </>
         )}
-        renderItem={({ item }) => (
-          <View style={page.result}>
-            <RecipeCard recipe={item} variant="row" />
-            <Pressable onPress={() => void togglePlan(item)} style={page.addButton} accessibilityRole="button">
-              <Ionicons name={plan.some((entry) => entry.id === item.id) ? 'checkmark' : 'add'} size={18} color={colors.primaryStrong} />
-              <Text style={page.addText}>{plan.some((entry) => entry.id === item.id) ? 'Ada di rencana' : 'Tambah ke rencana'}</Text>
-            </Pressable>
+        renderItem={({ item }) => {
+          const inPlan = plan.some((entry) => entry.id === item.id);
+          return (
+            <View style={page.resultCard}>
+              <Pressable
+                style={page.resultMain}
+                onPress={() => router.push({ pathname: '/recipes/[id]', params: { id: String(item.id) } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Buka detail resep ${item.title}`}
+              >
+                <Image source={{ uri: item.image }} style={page.resultImage} accessible={false} />
+                <View style={page.resultBody}>
+                  <Text style={page.resultTitle} numberOfLines={2}>{item.title}</Text>
+                  <View style={page.chip}>
+                    <Ionicons name="restaurant-outline" size={12} color={colors.sageText} />
+                    <Text style={page.chipText}>{categoryLabel(item.category)}</Text>
+                  </View>
+                </View>
+              </Pressable>
+              <Pressable
+                onPress={() => void togglePlan(item)}
+                style={[page.addButton, inPlan && page.addButtonActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: inPlan }}
+                accessibilityLabel={inPlan ? `Hapus ${item.title} dari rencana` : `Tambah ${item.title} ke rencana`}
+              >
+                <Ionicons name={inPlan ? 'checkmark-circle' : 'add-circle-outline'} size={18} color={inPlan ? colors.sageText : colors.primaryDark} />
+                <Text style={[page.addText, inPlan && page.addTextActive]}>{inPlan ? 'Ada di rencana' : 'Tambah ke rencana'}</Text>
+              </Pressable>
+            </View>
+          );
+        }}
+        ListFooterComponent={(
+          <View style={page.planSection}>
+            <View style={page.planHead}>
+              <Text style={page.heading}>Rencana menu</Text>
+              {plan.length > 0 ? <Text style={page.planCount}>{plan.length} resep</Text> : null}
+            </View>
+            {plan.length === 0 ? (
+              <View style={page.emptyBox}>
+                <Ionicons name="calendar-outline" size={22} color={colors.sageText} />
+                <Text style={page.emptyText}>Belum ada rencana. Cari bahan di atas, lalu tambah resep pilihanmu, daftar belanjanya tersusun otomatis di sini.</Text>
+              </View>
+            ) : plan.map((item) => (
+              <View key={item.id} style={page.planItem}>
+                <Image source={{ uri: item.image }} style={page.planThumb} accessible={false} />
+                <Text numberOfLines={2} style={page.planName}>{item.title}</Text>
+                <Pressable onPress={() => void togglePlan(item)} style={page.removeButton} accessibilityRole="button" accessibilityLabel={`Hapus ${item.title} dari rencana`}>
+                  <Ionicons name="close-circle-outline" size={23} color={colors.primaryDark} />
+                </Pressable>
+              </View>
+            ))}
+            {shopping.length > 0 ? (
+              <View style={page.shoppingBox}>
+                <Text style={page.shoppingHeading}>Daftar belanja · {shopping.length} bahan</Text>
+                <Text style={page.shoppingNote}>Bahan yang sama sudah digabung, cek stokmu sebelum belanja.</Text>
+                <View style={page.shoppingGrid}>
+                  {shopping.map((name) => (
+                    <View key={name} style={page.shoppingChip}>
+                      <Text style={page.shoppingItem} numberOfLines={1}>{name}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
         )}
-        showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
   );
 }
 
-const pageByTheme = createThemedStyles((colors) => StyleSheet.create({
-  content: { paddingHorizontal: spacing.xl, paddingBottom: 120 },
-  section: { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.lg },
-  heading: { fontFamily: fonts.headingSemi, fontSize: 19, color: colors.text, marginBottom: spacing.sm },
-  helper: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.secondary, marginBottom: spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingLeft: spacing.md },
-  currency: { fontFamily: fonts.bodySemi, color: colors.secondary },
-  budgetInput: { flex: 1, paddingHorizontal: spacing.sm, paddingVertical: 12, color: colors.text, fontFamily: fonts.body },
-  saveButton: { backgroundColor: colors.primaryStrong, minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md },
-  saveText: { color: colors.onAccent, fontFamily: fonts.bodySemi },
-  target: { marginTop: spacing.sm, color: colors.sageText, fontFamily: fonts.bodySemi, fontSize: 13 },
-  ingredientInput: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontFamily: fonts.body, marginBottom: spacing.sm },
-  searchButton: { minHeight: 46, borderRadius: radius.md, backgroundColor: colors.primaryStrong, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  searchText: { color: colors.onAccent, fontFamily: fonts.bodySemi },
-  empty: { color: colors.secondary, fontFamily: fonts.body, fontSize: 13, lineHeight: 19 },
-  planItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm },
-  planName: { flex: 1, marginRight: spacing.md, color: colors.text, fontFamily: fonts.bodySemi },
-  shoppingBox: { backgroundColor: colors.sageLight, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md },
-  shoppingHeading: { color: colors.sageText, fontFamily: fonts.bodySemi, marginBottom: spacing.xs },
-  shoppingItem: { color: colors.text, fontFamily: fonts.body, lineHeight: 22 },
-  result: { marginBottom: spacing.sm },
-  addButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.sm, minHeight: 38 },
-  addText: { color: colors.primaryStrong, fontFamily: fonts.bodySemi, fontSize: 13 },
-}));
+const page = StyleSheet.create({
+  content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 3 },
+  heading: { ...type.section, color: colors.text },
+  helper: { ...type.bodySm, color: colors.secondary, marginTop: spacing.xs },
+  budgetStrip: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.sageLight, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.md },
+  budgetIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  budgetInfo: { flex: 1, marginLeft: spacing.md },
+  budgetLabel: { ...type.caption, color: colors.sageText },
+  budgetValue: { fontFamily: fonts.headingSemi, fontSize: type.section.fontSize, lineHeight: type.section.lineHeight, color: colors.text },
+  budgetTarget: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.sageText },
+  budgetEdit: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingLeft: spacing.sm, marginLeft: spacing.sm },
+  currency: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.secondary },
+  budgetInput: { width: 76, minHeight: 44, paddingHorizontal: spacing.xs, color: colors.text, fontFamily: fonts.body },
+  saveButton: { backgroundColor: colors.primaryDark, width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md },
+  budgetNote: { ...type.caption, fontFamily: fonts.body, color: colors.secondary, marginTop: spacing.sm, marginBottom: spacing.lg },
+  searchCard: { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.xl, ...cardShadow },
+  ingredientInput: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontFamily: fonts.body, marginTop: spacing.md, marginBottom: spacing.sm },
+  searchButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryDark, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  searchText: { color: colors.white, fontFamily: fonts.bodySemi },
+  resultsHead: { marginBottom: spacing.md },
+  emptyBox: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg },
+  emptyText: { ...type.bodySm, flex: 1, color: colors.secondary },
+  resultCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md, ...cardShadow },
+  resultMain: { flexDirection: 'row', alignItems: 'center' },
+  resultImage: { width: 80, height: 80, borderRadius: radius.md, backgroundColor: colors.peach },
+  resultBody: { flex: 1, marginLeft: spacing.md, justifyContent: 'center' },
+  resultTitle: { fontFamily: fonts.headingSemi, fontSize: type.body.fontSize, lineHeight: type.body.lineHeight, color: colors.text },
+  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.sageLight, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, marginTop: spacing.sm },
+  chipText: { ...type.caption, color: colors.sageText, marginLeft: spacing.xs },
+  addButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.primaryLight, marginTop: spacing.md },
+  addButtonActive: { backgroundColor: colors.sageLight },
+  addText: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.primaryDark },
+  addTextActive: { color: colors.sageText },
+  planSection: { marginTop: spacing.xl },
+  planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  planCount: { ...type.caption, color: colors.sageText, backgroundColor: colors.sageLight, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: 'hidden' },
+  planItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.sm, marginBottom: spacing.sm },
+  planThumb: { width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.peach },
+  planName: { ...type.bodySm, flex: 1, marginHorizontal: spacing.md, color: colors.text, fontFamily: fonts.bodySemi },
+  removeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  shoppingBox: { backgroundColor: colors.sageLight, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.md },
+  shoppingHeading: { ...type.body, fontFamily: fonts.bodyBold, color: colors.sageText },
+  shoppingNote: { ...type.caption, fontFamily: fonts.body, color: colors.secondary, marginTop: spacing.xs, marginBottom: spacing.md },
+  shoppingGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  shoppingChip: { width: '48%', backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginBottom: spacing.sm },
+  shoppingItem: { ...type.bodySm, color: colors.text },
+});
