@@ -21,11 +21,20 @@ import { createThemedStyles } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useResponsive } from '../../constants/responsive';
 import { useShake } from '../../hooks/useShake';
-import { getCategories, getRandomRecipe, getRecipes } from '../../services/recipeService';
+import { getCategories, getRandomRecipe, getRandomRecipes, getRecipes } from '../../services/recipeService';
 import { categoryLabel } from '../../services/ingredientTranslation';
 import { Recipe, RecipeSummary } from '../../types/recipe';
 
 const APP_NAME = 'ThinkCook';
+
+function acak<T>(items: T[]): T[] {
+  const hasil = [...items];
+  for (let i = hasil.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [hasil[i], hasil[j]] = [hasil[j], hasil[i]];
+  }
+  return hasil;
+}
 
 export default function HomeScreen() {
   const { theme, colors, styles } = useTheme();
@@ -60,7 +69,10 @@ export default function HomeScreen() {
     setFeedLoading(true);
     setFeedError(null);
     try {
-      const data = await getRecipes(category);
+      const data =
+        category === 'Semua'
+          ? await getRandomRecipes(12)
+          : acak(await getRecipes(category));
       setRecipes(data);
     } catch (error) {
       setFeedError(
@@ -116,7 +128,10 @@ export default function HomeScreen() {
   useEffect(() => {
     let aktif = true;
 
-    const source = getRecipes(selectedCategory);
+    const source =
+      selectedCategory === 'Semua'
+        ? getRandomRecipes(12)
+        : getRecipes(selectedCategory).then(acak);
     source
       .then((data) => {
         if (aktif) {

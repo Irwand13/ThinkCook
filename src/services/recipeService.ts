@@ -151,6 +151,32 @@ export async function getRecipeById(id: number): Promise<Recipe> {
   }
 }
 
+export async function getRandomRecipes(count: number): Promise<RecipeSummary[]> {
+  try {
+    const found = new Map<number, RecipeSummary>();
+    // random.php cuma memberi satu resep, jadi minta beberapa sekaligus
+    for (let round = 0; round < 3 && found.size < count; round++) {
+      const meals = await Promise.all(
+        Array.from({ length: count - found.size }, () =>
+          fetchRandomMealFromApi().catch(() => null),
+        ),
+      );
+      meals.forEach((meal) => {
+        if (meal) {
+          const summary = mapMealSummary(meal, meal.strCategory ?? 'Lainnya');
+          found.set(summary.id, summary);
+        }
+      });
+    }
+    if (found.size === 0) {
+      throw new Error('Gagal memuat daftar resep. Coba lagi ya.');
+    }
+    return [...found.values()];
+  } catch (error) {
+    throw toFriendlyError(error, 'Gagal memuat daftar resep. Coba lagi ya.');
+  }
+}
+
 export function getRandomRecipe(): Promise<Recipe> {
   return fetchRandomMealFromApi()
     .then((meal) => {
