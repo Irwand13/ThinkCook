@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -11,7 +11,7 @@ import { createThemedStyles } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useResponsive } from '../../constants/responsive';
 import { detectArea } from '../../services/locationService';
-import { getRecipes, getRecipesByArea, searchRecipes } from '../../services/recipeService';
+import { getRandomRecipes, getRecipesByArea, searchRecipes } from '../../services/recipeService';
 import { clearRecentSearches, getRecentSearches, rememberSearch } from '../../services/searchHistoryService';
 import { RecipeSummary } from '../../types/recipe';
 
@@ -38,18 +38,21 @@ export default function SearchScreen() {
     setQuery(q ?? '');
   }
 
-  useEffect(() => {
-    let active = true;
-    void Promise.all([getRecentSearches(), getRecipes('Semua')]).then(([history, recipes]) => {
-      if (active) {
-        setRecentSearches(history);
-        setRecommendations(recipes.slice(0, 5));
-      }
-    }).catch(() => {
-      if (active) void getRecentSearches().then(setRecentSearches);
-    });
-    return () => { active = false; };
-  }, []);
+  // rekomendasi acak dari API, berganti tiap halaman Cari dibuka
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void Promise.all([getRecentSearches(), getRandomRecipes(8)]).then(([history, recipes]) => {
+        if (active) {
+          setRecentSearches(history);
+          setRecommendations((prev) => (areaLabel ? prev : recipes));
+        }
+      }).catch(() => {
+        if (active) void getRecentSearches().then(setRecentSearches);
+      });
+      return () => { active = false; };
+    }, [areaLabel]),
+  );
 
   const runSearch = async (keyword: string): Promise<void> => {
     setLoading(true);
