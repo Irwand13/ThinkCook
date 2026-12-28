@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
-import { cardShadow, colors, fonts, radius, spacing, styles, type } from '../../constants/styles';
+import { cardShadow, fonts, radius, spacing, type } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { categoryLabel } from '../../services/ingredientTranslation';
 import { findRecipesByIngredients, getRecipeById } from '../../services/recipeService';
 import { getKosPlan, getWeeklyBudget, saveKosPlan, saveWeeklyBudget } from '../../services/kosPlanService';
@@ -14,6 +16,8 @@ import { RecipeSummary } from '../../types/recipe';
 const rupiah = (value: number) => `Rp${Math.round(value).toLocaleString('id-ID')}`;
 
 export default function HematScreen() {
+  const { theme, colors, styles } = useTheme();
+  const page = pageByTheme[theme];
   const [ingredients, setIngredients] = useState('');
   const [results, setResults] = useState<RecipeSummary[]>([]);
   const [plan, setPlan] = useState<RecipeSummary[]>([]);
@@ -90,7 +94,7 @@ export default function HematScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <FlatList
         data={results}
         keyExtractor={(item) => String(item.id)}
@@ -116,7 +120,7 @@ export default function HematScreen() {
                 <Text style={page.currency}>Rp</Text>
                 <TextInput value={budgetInput} onChangeText={setBudgetInput} keyboardType="number-pad" placeholder="250000" placeholderTextColor={colors.secondary} style={page.budgetInput} accessibilityLabel="Budget makan mingguan" />
                 <Pressable onPress={() => void storeBudget()} style={page.saveButton} accessibilityRole="button" accessibilityLabel="Simpan budget">
-                  <Ionicons name={saved ? 'checkmark' : 'pencil'} size={17} color={colors.white} />
+                  <Ionicons name={saved ? 'checkmark' : 'pencil'} size={17} color={colors.onAccent} />
                 </Pressable>
               </View>
             </View>
@@ -127,7 +131,7 @@ export default function HematScreen() {
               <Text style={page.helper}>Bisa bahasa Indonesia atau Inggris, pisahkan bahan dengan koma.</Text>
               <TextInput value={ingredients} onChangeText={setIngredients} placeholder="ayam, telur, nasi" placeholderTextColor={colors.secondary} style={page.ingredientInput} accessibilityLabel="Bahan yang tersedia" returnKeyType="search" onSubmitEditing={() => void searchByIngredients()} />
               <Pressable onPress={() => void searchByIngredients()} disabled={loading} style={page.searchButton} accessibilityRole="button">
-                {loading ? <ActivityIndicator color={colors.white} /> : <><Ionicons name="search" color={colors.white} size={18} /><Text style={page.searchText}>Cari resep</Text></>}
+                {loading ? <ActivityIndicator color={colors.onAccent} /> : <><Ionicons name="search" color={colors.onAccent} size={18} /><Text style={page.searchText}>Cari resep</Text></>}
               </Pressable>
               {error ? <ErrorMessage message={error} onRetry={() => void searchByIngredients()} /> : null}
             </View>
@@ -171,7 +175,7 @@ export default function HematScreen() {
                 accessibilityState={{ selected: inPlan }}
                 accessibilityLabel={inPlan ? `Hapus ${item.title} dari rencana` : `Tambah ${item.title} ke rencana`}
               >
-                <Ionicons name={inPlan ? 'checkmark-circle' : 'add-circle-outline'} size={18} color={inPlan ? colors.sageText : colors.primaryDark} />
+                <Ionicons name={inPlan ? 'checkmark-circle' : 'add-circle-outline'} size={18} color={inPlan ? colors.sageText : colors.primaryStrong} />
                 <Text style={[page.addText, inPlan && page.addTextActive]}>{inPlan ? 'Ada di rencana' : 'Tambah ke rencana'}</Text>
               </Pressable>
             </View>
@@ -193,7 +197,7 @@ export default function HematScreen() {
                 <Image source={{ uri: item.image }} style={page.planThumb} accessible={false} />
                 <Text numberOfLines={2} style={page.planName}>{item.title}</Text>
                 <Pressable onPress={() => void togglePlan(item)} style={page.removeButton} accessibilityRole="button" accessibilityLabel={`Hapus ${item.title} dari rencana`}>
-                  <Ionicons name="close-circle-outline" size={23} color={colors.primaryDark} />
+                  <Ionicons name="close-circle-outline" size={23} color={colors.primaryStrong} />
                 </Pressable>
               </View>
             ))}
@@ -217,7 +221,7 @@ export default function HematScreen() {
   );
 }
 
-const page = StyleSheet.create({
+const pageByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 3 },
   heading: { ...type.section, color: colors.text },
   helper: { ...type.bodySm, color: colors.secondary, marginTop: spacing.xs },
@@ -230,12 +234,12 @@ const page = StyleSheet.create({
   budgetEdit: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingLeft: spacing.sm, marginLeft: spacing.sm },
   currency: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.secondary },
   budgetInput: { width: 76, minHeight: 44, paddingHorizontal: spacing.xs, color: colors.text, fontFamily: fonts.body },
-  saveButton: { backgroundColor: colors.primaryDark, width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md },
+  saveButton: { backgroundColor: colors.primaryStrong, width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md },
   budgetNote: { ...type.caption, fontFamily: fonts.body, color: colors.secondary, marginTop: spacing.sm, marginBottom: spacing.lg },
   searchCard: { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.xl, ...cardShadow },
   ingredientInput: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontFamily: fonts.body, marginTop: spacing.md, marginBottom: spacing.sm },
-  searchButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryDark, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  searchText: { color: colors.white, fontFamily: fonts.bodySemi },
+  searchButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryStrong, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  searchText: { color: colors.onAccent, fontFamily: fonts.bodySemi },
   resultsHead: { marginBottom: spacing.md },
   emptyBox: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg },
   emptyText: { ...type.bodySm, flex: 1, color: colors.secondary },
@@ -248,7 +252,7 @@ const page = StyleSheet.create({
   chipText: { ...type.caption, color: colors.sageText, marginLeft: spacing.xs },
   addButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.primaryLight, marginTop: spacing.md },
   addButtonActive: { backgroundColor: colors.sageLight },
-  addText: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.primaryDark },
+  addText: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.primaryStrong },
   addTextActive: { color: colors.sageText },
   planSection: { marginTop: spacing.xl },
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
@@ -263,4 +267,4 @@ const page = StyleSheet.create({
   shoppingGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   shoppingChip: { width: '48%', backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginBottom: spacing.sm },
   shoppingItem: { ...type.bodySm, color: colors.text },
-});
+}));
