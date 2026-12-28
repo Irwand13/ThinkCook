@@ -18,6 +18,14 @@ export default function ProfileScreen() {
   const { theme, colors, setTheme } = useTheme();
   const profileStyles = profileStylesByTheme[theme];
   const { user, signOut, updateProfile } = useAuth();
+  const namaTampil =
+    user?.name ??
+    (user?.email
+      ? user.email
+          .split('@')[0]
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (huruf) => huruf.toUpperCase())
+      : 'Pengguna ThinkCook');
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderBusy, setReminderBusy] = useState(false);
   const [reminderError, setReminderError] = useState<string | null>(null);
@@ -120,10 +128,10 @@ export default function ProfileScreen() {
           <View style={profileStyles.identityHead}>
             {avatarUri ? <Image source={{ uri: avatarUri }} style={profileStyles.avatarSmall} /> : <View style={profileStyles.avatarSmall}>
               <Text style={profileStyles.avatarSmallInitial}>
-                {(user?.name ?? 'I').charAt(0).toUpperCase()}
+                {namaTampil.charAt(0).toUpperCase()}
               </Text>
             </View>}
-            <Text style={profileStyles.profileName}>{user?.name ?? 'Irwanda'}</Text>
+            <Text style={profileStyles.profileName}>{namaTampil}</Text>
             {user?.bio ? <Text style={profileStyles.bio}>{user.bio}</Text> : <Text style={profileStyles.bioEmpty}>Tambahkan bio singkat tentang kamu.</Text>}
             <Pressable onPress={openEditor} style={profileStyles.editButton} accessibilityRole="button" accessibilityLabel="Edit profil">
               <Ionicons name="create-outline" size={17} color={colors.primaryStrong} />
@@ -132,7 +140,7 @@ export default function ProfileScreen() {
           </View>
           <View style={profileStyles.row}>
             <Text style={profileStyles.rowLabel}>Nama</Text>
-            <Text style={profileStyles.rowValue}>{user?.name ?? 'Irwanda'}</Text>
+            <Text style={profileStyles.rowValue}>{namaTampil}</Text>
           </View>
           <View style={[profileStyles.row, profileStyles.rowDivider]}>
             <Text style={profileStyles.rowLabel}>Email</Text>

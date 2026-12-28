@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fonts, radius, spacing } from '../constants/styles';
 import { createThemedStyles } from '../constants/theme';
 import { useTheme } from '../contexts/ThemeContext';
+import { GOOGLE_LOGO_URI } from '../constants/googleLogo';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { login, register, resetPassword, signInWithGoogle } from '../services/authService';
 
@@ -228,7 +229,7 @@ export default function LoginScreen() {
             accessibilityLabel="Masuk dengan Google"
             accessibilityState={{ disabled: googleBusy }}
           >
-            <Ionicons name="logo-google" size={19} color={colors.primaryStrong} />
+            <Image source={{ uri: GOOGLE_LOGO_URI }} style={loginStyles.googleLogo} accessible={false} />
             <Text style={loginStyles.googleText}>
               {googleBusy ? 'Membuka Google...' : 'Masuk dengan Google'}
             </Text>
@@ -378,6 +379,10 @@ const loginStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
     fontFamily: fonts.bodyBold,
     color: colors.primaryStrong,
     marginLeft: spacing.sm,
+  },
+  googleLogo: {
+    width: 19,
+    height: 19,
   },
   forgotRow: {
     alignItems: 'flex-end',
