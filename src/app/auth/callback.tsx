@@ -1,13 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, fonts, radius, spacing, styles } from '../../constants/styles';
+import { fonts, radius, spacing } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { supabase } from '../../lib/supabase';
 import { updatePassword } from '../../services/authService';
 
 export default function AuthCallbackScreen() {
+  const { theme, colors, styles } = useTheme();
+  const callbackStyles = callbackStylesByTheme[theme];
   const { code } = useLocalSearchParams<{ code?: string }>();
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState('');
@@ -54,7 +57,6 @@ export default function AuthCallbackScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
       <View style={callbackStyles.content}>
         <Text style={callbackStyles.title}>Kata sandi baru</Text>
         {!ready && !error ? (
@@ -67,6 +69,7 @@ export default function AuthCallbackScreen() {
               Buat kata sandi baru untuk akun kamu, minimal 6 karakter.
             </Text>
             <TextInput
+              keyboardAppearance={theme}
               style={callbackStyles.input}
               placeholder="Kata sandi baru"
               placeholderTextColor={colors.secondary}
@@ -108,7 +111,7 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const callbackStyles = StyleSheet.create({
+const callbackStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'center',
@@ -130,7 +133,7 @@ const callbackStyles = StyleSheet.create({
   error: {
     fontSize: 14,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     lineHeight: 20,
     marginBottom: spacing.lg,
   },
@@ -147,7 +150,7 @@ const callbackStyles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   submit: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     minHeight: 52,
     alignItems: 'center',
@@ -157,7 +160,7 @@ const callbackStyles = StyleSheet.create({
   submitText: {
     fontSize: 16,
     fontFamily: fonts.bodyBold,
-    color: colors.white,
+    color: colors.onAccent,
   },
   backRow: {
     alignItems: 'center',
@@ -168,6 +171,6 @@ const callbackStyles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
   },
-});
+}));

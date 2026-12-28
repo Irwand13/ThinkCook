@@ -1,10 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, fonts } from '../constants/styles';
+import { fonts } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { useConnection } from '../hooks/useConnection';
 
 export default function OfflineBanner() {
+  const { theme, colors } = useTheme();
+  const bannerStyles = bannerStylesByTheme[theme];
   const { offline } = useConnection();
   if (!offline) {
     return null;
@@ -25,15 +29,15 @@ export default function OfflineBanner() {
   );
 }
 
-const bannerStyles = StyleSheet.create({
+const bannerStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   safe: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.offlineBanner,
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.offlineBanner,
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
@@ -43,4 +47,4 @@ const bannerStyles = StyleSheet.create({
     color: colors.white,
     marginLeft: 6,
   },
-});
+}));

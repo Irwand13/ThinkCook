@@ -11,11 +11,12 @@ import {
 import NetInfo from '@react-native-community/netinfo';
 import { useFonts } from 'expo-font';
 import { router, Stack, useRootNavigationState, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
 import OfflineBanner from '../components/OfflineBanner';
-import { colors } from '../constants/styles';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 import { supabase } from '../lib/supabase';
 import {
   handleColdStartNotification,
@@ -25,6 +26,7 @@ import {
 import { refreshStaleCaches } from '../services/recipeService';
 
 function AppShell() {
+  const { theme, colors } = useTheme();
   const { user, loading } = useAuth();
   const [fontsLoaded] = useFonts({
     Fraunces_600SemiBold,
@@ -93,6 +95,7 @@ function AppShell() {
           justifyContent: 'center',
         }}
       >
+        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -100,6 +103,7 @@ function AppShell() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <OfflineBanner />
       <Stack>
         <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -132,7 +136,9 @@ function AppShell() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <AppShell />
+      <ThemeProvider>
+        <AppShell />
+      </ThemeProvider>
     </AuthProvider>
   );
 }

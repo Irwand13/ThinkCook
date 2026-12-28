@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { useResponsive } from '../constants/responsive';
-import { colors, styles } from '../constants/styles';
+import { useTheme } from '../contexts/ThemeContext';
 import { getFavorites, removeFavorite } from '../services/favoriteService';
 import { RecipeSummary } from '../types/recipe';
 import FavoriteRow from './FavoriteRow';
@@ -11,6 +11,7 @@ import { ListSkeleton } from './Skeleton';
 
 // Segmen Favorit di tab Koleksi.
 export default function FavoritSection() {
+  const { colors, styles } = useTheme();
   const [favorites, setFavorites] = useState<RecipeSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const { maxContentWidth } = useResponsive();
@@ -70,7 +71,7 @@ export default function FavoritSection() {
           renderItem={({ item }) => (
             <FavoriteRow recipe={item} onRemove={handleRemoveFavorite} />
           )}
-          ItemSeparatorComponent={() => <View style={separatorStyle} />}
+          ItemSeparatorComponent={() => <View style={[separatorStyle, { backgroundColor: colors.border }]} />}
           contentContainerStyle={[
             styles.listContent,
             { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' },
@@ -84,6 +85,5 @@ export default function FavoritSection() {
 
 const separatorStyle = {
   height: 1,
-  backgroundColor: colors.border,
   marginLeft: 76,
 };

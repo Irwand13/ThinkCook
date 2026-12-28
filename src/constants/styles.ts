@@ -1,22 +1,5 @@
 import { StyleSheet } from 'react-native';
-
-export const colors = {
-  background: '#FAF3E7', // Paper — latar utama aplikasi
-  primary: '#E4572E', // Terracotta — warna aksi utama
-  primaryDark: '#C7431F', // Terracotta gelap — teks & tombol berisi (kontras 4.94:1 dengan putih)
-  primaryLight: '#FBE7DD', // turunan terang Terracotta (chip, latar ikon)
-  sage: '#647C4E', // Sage — aksen sekunder (ikon & grafis)
-  sageText: '#4A5E37', // Sage gelap — teks kecil di atas latar terang
-  sageLight: '#E9EEDF', // turunan terang Sage (chip kategori)
-  peach: '#F6C89F', // Peach — aksen hangat
-  card: '#FFFFFF', // kartu putih di atas Paper
-  text: '#2B2118', // Ink — teks utama
-  secondary: '#6B5B4A', // teks pendukung (kontras 5.91:1 di atas Paper)
-  border: '#EFE3D3', // garis tepi kartu & tab bar
-  white: '#FFFFFF',
-  scrim: 'rgba(43, 33, 24, 0.55)',
-  scrimSoft: 'rgba(43, 33, 24, 0.32)',
-};
+import { createThemedStyles } from './theme';
 
 export const fonts = {
   heading: 'Fraunces_700Bold',
@@ -111,7 +94,7 @@ export const type = {
   },
 };
 
-export const styles = StyleSheet.create({
+export const sharedStyles = createThemedStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -220,8 +203,8 @@ export const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   categoryChipActive: {
-    backgroundColor: colors.primaryDark,
-    borderColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
+    borderColor: colors.primaryStrong,
   },
   categoryText: {
     fontSize: 14,
@@ -229,7 +212,7 @@ export const styles = StyleSheet.create({
     color: colors.text,
   },
   categoryTextActive: {
-    color: colors.white,
+    color: colors.onAccent,
   },
 
   // Daftar (feed) & keadaan kosong
@@ -287,7 +270,7 @@ export const styles = StyleSheet.create({
     maxWidth: 280,
   },
   emptyAction: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.md,
     minHeight: 44,
     justifyContent: 'center',
@@ -299,6 +282,6 @@ export const styles = StyleSheet.create({
   emptyActionText: {
     fontSize: 14,
     fontFamily: fonts.bodyBold,
-    color: colors.white,
+    color: colors.onAccent,
   },
-});
+}));

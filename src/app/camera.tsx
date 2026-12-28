@@ -15,10 +15,14 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { saveRecipePhoto } from '../services/recipePhotoService';
 
 export default function CameraScreen() {
+  const { theme, colors } = useTheme();
+  const cameraStyles = cameraStylesByTheme[theme];
   const { recipeId } = useLocalSearchParams<{ recipeId: string }>();
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraView>(null);
@@ -187,7 +191,7 @@ export default function CameraScreen() {
   );
 }
 
-const cameraStyles = StyleSheet.create({
+const cameraStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -213,7 +217,7 @@ const cameraStyles = StyleSheet.create({
   preview: {
     flex: 1,
     width: '100%',
-    backgroundColor: colors.text,
+    backgroundColor: colors.photoBackdrop,
   },
   previewActions: {
     padding: spacing.xl,
@@ -231,7 +235,7 @@ const cameraStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...cardShadow,
@@ -260,7 +264,7 @@ const cameraStyles = StyleSheet.create({
   },
   primaryButton: {
     alignItems: 'center',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 15,
   },
@@ -268,7 +272,7 @@ const cameraStyles = StyleSheet.create({
     opacity: 0.6,
   },
   primaryButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 16,
     fontFamily: fonts.bodyBold,
   },
@@ -276,13 +280,13 @@ const cameraStyles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 14,
   },
   ghostButtonText: {
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     fontSize: 16,
     fontFamily: fonts.bodyBold,
   },
-});
+}));

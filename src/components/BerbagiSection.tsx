@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { categoryLabel } from '../services/ingredientTranslation';
 import {
   addUserRecipe,
@@ -14,6 +16,8 @@ import UserRecipeFormModal from './UserRecipeFormModal';
 
 // Segmen Berbagi di tab Koleksi: resep dari semua pengguna.
 export default function BerbagiSection() {
+  const { theme, colors } = useTheme();
+  const styles = stylesByTheme[theme];
   const [recipes, setRecipes] = useState<UserRecipe[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   const [status, setStatus] = useState('');
@@ -56,7 +60,7 @@ export default function BerbagiSection() {
       </Text>
 
       <Pressable style={styles.addButton} onPress={() => setFormOpen(true)}>
-        <Ionicons name="add" size={20} color={colors.white} />
+        <Ionicons name="add" size={20} color={colors.onAccent} />
         <Text style={styles.addButtonText}>Tambah Resep</Text>
       </Pressable>
       {status ? <Text style={styles.status}>{status}</Text> : null}
@@ -95,7 +99,7 @@ export default function BerbagiSection() {
                 accessibilityRole="button"
                 accessibilityLabel={`Bagikan resep ${recipe.title}`}
               >
-                <Ionicons name="share-social-outline" size={16} color={colors.white} />
+                <Ionicons name="share-social-outline" size={16} color={colors.onAccent} />
                 <Text style={styles.shareButtonText}>Bagikan</Text>
               </Pressable>
               <Text style={styles.detailHint}>Ketuk kartu untuk detail</Text>
@@ -114,7 +118,7 @@ export default function BerbagiSection() {
   );
 }
 
-const styles = StyleSheet.create({
+const stylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: spacing.md,
@@ -137,7 +141,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   addButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 16,
     fontFamily: fonts.bodyBold,
     marginLeft: 6,
@@ -204,7 +208,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.md,
   },
   shareButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 13,
     fontFamily: fonts.bodyBold,
     marginLeft: 6,
@@ -214,4 +218,4 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     color: colors.secondary,
   },
-});
+}));

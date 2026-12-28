@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '../constants/styles';
+import { fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { useRecipePhoto } from '../hooks/useRecipePhoto';
 import { categoryLabel } from '../services/ingredientTranslation';
 import { RecipeSummary } from '../types/recipe';
@@ -15,6 +17,8 @@ export default function FavoriteRow({
   recipe: RecipeSummary;
   onRemove: (id: number) => void;
 }) {
+  const { theme, colors } = useTheme();
+  const rowStyles = rowStylesByTheme[theme];
   const { photoUri } = useRecipePhoto(recipe.id, recipe.image);
   return (
     <Pressable
@@ -60,7 +64,7 @@ export default function FavoriteRow({
   );
 }
 
-const rowStyles = StyleSheet.create({
+const rowStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -103,4 +107,4 @@ const rowStyles = StyleSheet.create({
   heartPressed: {
     transform: [{ scale: 0.9 }],
   },
-});
+}));

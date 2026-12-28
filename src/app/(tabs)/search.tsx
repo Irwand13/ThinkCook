@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
 import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton } from '../../components/Skeleton';
-import { colors, spacing, styles } from '../../constants/styles';
+import { spacing } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useResponsive } from '../../constants/responsive';
 import { detectArea } from '../../services/locationService';
 import { getRecipes, getRecipesByArea, searchRecipes } from '../../services/recipeService';
@@ -15,6 +16,8 @@ import { clearRecentSearches, getRecentSearches, rememberSearch } from '../../se
 import { RecipeSummary } from '../../types/recipe';
 
 export default function SearchScreen() {
+  const { theme, colors, styles } = useTheme();
+  const recommendStyles = recommendStylesByTheme[theme];
   const { q } = useLocalSearchParams<{ q?: string }>();
   const { columns, maxContentWidth } = useResponsive();
 
@@ -141,7 +144,7 @@ export default function SearchScreen() {
               </View>
               <Text style={recommendStyles.caption}>{recentSearches.length ? 'Lanjutkan pencarian atau intip ide masak ini.' : 'Belum ada pencarian? Coba salah satu menu ini.'}</Text>
               <Pressable onPress={() => void findLocalRecipes()} disabled={locating} style={recommendStyles.locationButton} accessibilityRole="button" accessibilityLabel="Cari resep dari daerahku">
-                <Ionicons name="location-outline" size={17} color={colors.primaryDark} />
+                <Ionicons name="location-outline" size={17} color={colors.primaryStrong} />
                 <Text style={recommendStyles.locationText}>{locating ? 'Membaca lokasi...' : 'Resep dari daerahku'}</Text>
               </Pressable>
               {error ? <Text style={recommendStyles.caption}>{error}</Text> : null}
@@ -205,7 +208,6 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
 
       <Text style={styles.pageTitle}>Cari Resep</Text>
       <Text style={styles.pageSubtitle}>
@@ -215,6 +217,7 @@ export default function SearchScreen() {
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color={colors.secondary} />
         <TextInput
+          keyboardAppearance={theme}
           style={styles.searchInput}
           placeholder="Ketik ayam, nasi goreng, rendang..."
           placeholderTextColor={colors.secondary}
@@ -241,16 +244,16 @@ export default function SearchScreen() {
   );
 }
 
-const recommendStyles = {
+const recommendStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   panel: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md },
   historyBlock: { marginBottom: spacing.xl },
-  sectionHead: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, marginBottom: spacing.sm },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   sectionTitle: { fontSize: 18, fontFamily: 'Fraunces_600SemiBold', color: colors.text },
-  clearText: { fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold', color: colors.primaryDark },
+  clearText: { fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold', color: colors.primaryStrong },
   caption: { fontSize: 13, fontFamily: 'PlusJakartaSans_400Regular', lineHeight: 19, color: colors.secondary, marginBottom: spacing.md },
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm },
-  historyChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 38, paddingHorizontal: spacing.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  historyChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 38, paddingHorizontal: spacing.md },
   historyText: { color: colors.text, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
-  locationButton: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, alignSelf: 'flex-start' as const, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 40, paddingHorizontal: spacing.md, marginBottom: spacing.md },
-  locationText: { color: colors.primaryDark, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
-};
+  locationButton: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 999, minHeight: 40, paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  locationText: { color: colors.primaryStrong, fontSize: 13, fontFamily: 'PlusJakartaSans_600SemiBold' },
+}));

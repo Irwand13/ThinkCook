@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { colors, fonts, radius, shadows } from '../../constants/styles';
+import { fonts, radius, shadows } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 
 type IoniconsName = keyof typeof Ionicons.glyphMap;
 
@@ -14,23 +16,26 @@ function TabIcon({
   activeName: IoniconsName;
   inactiveName: IoniconsName;
 }) {
+  const { theme, colors } = useTheme();
+  const tabStyles = tabStylesByTheme[theme];
   return (
     <View style={[tabStyles.iconWrap, focused && tabStyles.iconWrapActive]}>
       <Ionicons
         name={focused ? activeName : inactiveName}
         size={26}
-        color={focused ? colors.white : colors.text}
+        color={focused ? colors.onAccent : colors.text}
       />
     </View>
   );
 }
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primaryDark,
+        tabBarActiveTintColor: colors.primaryStrong,
         tabBarInactiveTintColor: colors.text,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
@@ -133,7 +138,7 @@ export default function TabsLayout() {
   );
 }
 
-const tabStyles = StyleSheet.create({
+const tabStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   iconWrap: {
     paddingHorizontal: 16,
     paddingVertical: 5,
@@ -142,6 +147,6 @@ const tabStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapActive: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
   },
-});
+}));

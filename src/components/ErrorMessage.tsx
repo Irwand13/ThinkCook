@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '../constants/styles';
+import { fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function ErrorMessage({
   message,
@@ -9,6 +11,8 @@ export default function ErrorMessage({
   message: string;
   onRetry?: () => void;
 }) {
+  const { theme, colors } = useTheme();
+  const errorStyles = errorStylesByTheme[theme];
   return (
     <View style={errorStyles.container}>
       <View style={errorStyles.iconCircle}>
@@ -26,7 +30,7 @@ export default function ErrorMessage({
           accessibilityRole="button"
           accessibilityLabel="Coba lagi"
         >
-          <Ionicons name="refresh" size={17} color={colors.white} />
+          <Ionicons name="refresh" size={17} color={colors.onAccent} />
           <Text style={errorStyles.retryText}>Coba Lagi</Text>
         </Pressable>
       ) : null}
@@ -34,7 +38,7 @@ export default function ErrorMessage({
   );
 }
 
-const errorStyles = StyleSheet.create({
+const errorStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -76,7 +80,7 @@ const errorStyles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   retryText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 14,
     fontFamily: fonts.bodyBold,
     marginLeft: 7,
@@ -85,4 +89,4 @@ const errorStyles = StyleSheet.create({
     opacity: 0.85,
     transform: [{ scale: 0.97 }],
   },
-});
+}));

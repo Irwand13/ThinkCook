@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   Image,
@@ -14,11 +13,15 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, fonts, radius, spacing, styles } from '../constants/styles';
+import { fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { login, register, resetPassword, signInWithGoogle } from '../services/authService';
 
 export default function LoginScreen() {
+  const { theme, colors, styles } = useTheme();
+  const loginStyles = loginStylesByTheme[theme];
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -78,7 +81,6 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -104,7 +106,7 @@ export default function LoginScreen() {
 
           {!isSupabaseConfigured ? (
             <View style={loginStyles.errorBox} accessibilityRole="alert">
-              <Ionicons name="warning-outline" size={18} color={colors.primaryDark} />
+              <Ionicons name="warning-outline" size={18} color={colors.primaryStrong} />
               <Text style={loginStyles.errorText}>
                 Supabase belum dikonfigurasi (.env). Masuk dan daftar belum bisa
                 dipakai.
@@ -116,6 +118,7 @@ export default function LoginScreen() {
             <View style={loginStyles.field}>
               <Text style={loginStyles.label}>Nama</Text>
               <TextInput
+                keyboardAppearance={theme}
                 style={loginStyles.input}
                 placeholder="Nama kamu"
                 placeholderTextColor={colors.secondary}
@@ -131,6 +134,7 @@ export default function LoginScreen() {
           <View style={loginStyles.field}>
             <Text style={loginStyles.label}>Email</Text>
             <TextInput
+              keyboardAppearance={theme}
               style={loginStyles.input}
               placeholder="nama@email.com"
               placeholderTextColor={colors.secondary}
@@ -148,6 +152,7 @@ export default function LoginScreen() {
           <View style={loginStyles.field}>
             <Text style={loginStyles.label}>Kata sandi</Text>
             <TextInput
+              keyboardAppearance={theme}
               style={loginStyles.input}
               placeholder="Minimal 6 karakter"
               placeholderTextColor={colors.secondary}
@@ -165,14 +170,14 @@ export default function LoginScreen() {
 
           {notice ? (
             <View style={loginStyles.errorBox} accessibilityRole="alert">
-              <Ionicons name="mail-outline" size={18} color={colors.primaryDark} />
+              <Ionicons name="mail-outline" size={18} color={colors.primaryStrong} />
               <Text style={loginStyles.errorText}>{notice}</Text>
             </View>
           ) : null}
 
           {error ? (
             <View style={loginStyles.errorBox} accessibilityRole="alert">
-              <Ionicons name="alert-circle-outline" size={18} color={colors.primaryDark} />
+              <Ionicons name="alert-circle-outline" size={18} color={colors.primaryStrong} />
               <Text style={loginStyles.errorText}>{error}</Text>
             </View>
           ) : null}
@@ -223,7 +228,7 @@ export default function LoginScreen() {
             accessibilityLabel="Masuk dengan Google"
             accessibilityState={{ disabled: googleBusy }}
           >
-            <Ionicons name="logo-google" size={19} color={colors.primaryDark} />
+            <Ionicons name="logo-google" size={19} color={colors.primaryStrong} />
             <Text style={loginStyles.googleText}>
               {googleBusy ? 'Membuka Google...' : 'Masuk dengan Google'}
             </Text>
@@ -256,7 +261,7 @@ export default function LoginScreen() {
   );
 }
 
-const loginStyles = StyleSheet.create({
+const loginStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -318,12 +323,12 @@ const loginStyles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     marginLeft: spacing.sm,
     lineHeight: 18,
   },
   submit: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     minHeight: 52,
     alignItems: 'center',
@@ -339,7 +344,7 @@ const loginStyles = StyleSheet.create({
   submitText: {
     fontSize: 16,
     fontFamily: fonts.bodyBold,
-    color: colors.white,
+    color: colors.onAccent,
   },
   dividerRow: {
     flexDirection: 'row',
@@ -363,7 +368,7 @@ const loginStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     borderRadius: radius.lg,
     minHeight: 52,
     marginTop: spacing.lg,
@@ -371,7 +376,7 @@ const loginStyles = StyleSheet.create({
   googleText: {
     fontSize: 15,
     fontFamily: fonts.bodyBold,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     marginLeft: spacing.sm,
   },
   forgotRow: {
@@ -389,7 +394,7 @@ const loginStyles = StyleSheet.create({
   switchText: {
     fontSize: 14,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
   },
   note: {
     fontSize: 12,
@@ -399,4 +404,4 @@ const loginStyles = StyleSheet.create({
     lineHeight: 18,
     marginTop: spacing.lg,
   },
-});
+}));

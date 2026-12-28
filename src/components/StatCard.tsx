@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 // Statistik tampil sebagai tipografi, bukan tile berikon: angka besar yang
 // memimpin, label kecil di bawahnya. (Ikon dalam lingkaran warna di atas
@@ -11,6 +13,8 @@ export default function StatCard({
   label: string;
   value: string;
 }) {
+  const { theme } = useTheme();
+  const statStyles = statStylesByTheme[theme];
   return (
     <View
       style={statStyles.card}
@@ -25,7 +29,7 @@ export default function StatCard({
   );
 }
 
-const statStyles = StyleSheet.create({
+const statStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: colors.card,
@@ -49,4 +53,4 @@ const statStyles = StyleSheet.create({
     color: colors.secondary,
     marginTop: 2,
   },
-});
+}));

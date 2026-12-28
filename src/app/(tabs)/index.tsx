@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import {
   FlatList,
@@ -17,7 +16,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
 import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton, SkeletonBlock } from '../../components/Skeleton';
-import { cardShadow, colors, fonts, radius, spacing, styles } from '../../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useResponsive } from '../../constants/responsive';
 import { useShake } from '../../hooks/useShake';
 import { getCategories, getRandomRecipe, getRecipes } from '../../services/recipeService';
@@ -27,6 +28,8 @@ import { Recipe, RecipeSummary } from '../../types/recipe';
 const APP_NAME = 'ThinkCook';
 
 export default function HomeScreen() {
+  const { theme, colors, styles } = useTheme();
+  const homeStyles = homeStylesByTheme[theme];
   const [search, setSearch] = useState('');
   const { columns, maxContentWidth, heroHeight } = useResponsive();
 
@@ -216,7 +219,7 @@ export default function HomeScreen() {
         accessibilityRole="button"
         accessibilityLabel="Buka resep dari pengguna"
       >
-        <Ionicons name="share-social-outline" size={18} color={colors.primaryDark} />
+        <Ionicons name="share-social-outline" size={18} color={colors.primaryStrong} />
         <Text style={homeStyles.berbagiShortcutText}>
           Resep dari pengguna, lihat dan bagikan punyamu
         </Text>
@@ -250,7 +253,7 @@ export default function HomeScreen() {
                 <Ionicons
                   name="checkmark"
                   size={14}
-                  color={colors.white}
+                  color={colors.onAccent}
                   style={{ marginRight: 4 }}
                 />
               )}
@@ -301,7 +304,6 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
 
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -313,6 +315,7 @@ export default function HomeScreen() {
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color={colors.secondary} />
         <TextInput
+          keyboardAppearance={theme}
           style={styles.searchInput}
           placeholder="Cari ayam, nasi goreng, rendang..."
           placeholderTextColor={colors.secondary}
@@ -356,7 +359,7 @@ export default function HomeScreen() {
   );
 }
 
-const homeStyles = StyleSheet.create({
+const homeStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   // Pembungkus hero: tombol acak duduk sebagai saudara kartu hero, bukan
   // di dalamnya — dua area ketuk bersarang rawan konflik gestur.
   heroWrap: {
@@ -413,7 +416,7 @@ const homeStyles = StyleSheet.create({
   chipSolidText: {
     fontSize: 12,
     fontFamily: fonts.bodySemi,
-    color: colors.white,
+    color: colors.onAccent,
   },
   heroRefresh: {
     position: 'absolute',
@@ -422,7 +425,7 @@ const homeStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...cardShadow,
@@ -454,10 +457,10 @@ const homeStyles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     marginHorizontal: 8,
   },
   categoryBlock: {
     marginBottom: 6,
   },
-});
+}));

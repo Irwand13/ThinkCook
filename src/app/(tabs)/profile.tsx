@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { cardShadow, colors, fonts, radius, spacing } from '../../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   isReminderEnabled,
@@ -14,6 +15,8 @@ import {
 } from '../../services/notificationService';
 
 export default function ProfileScreen() {
+  const { theme, colors, setTheme } = useTheme();
+  const profileStyles = profileStylesByTheme[theme];
   const { user, signOut, updateProfile } = useAuth();
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderBusy, setReminderBusy] = useState(false);
@@ -109,7 +112,6 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-      <StatusBar style="dark" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={profileStyles.content}
@@ -124,7 +126,7 @@ export default function ProfileScreen() {
             <Text style={profileStyles.profileName}>{user?.name ?? 'Irwanda'}</Text>
             {user?.bio ? <Text style={profileStyles.bio}>{user.bio}</Text> : <Text style={profileStyles.bioEmpty}>Tambahkan bio singkat tentang kamu.</Text>}
             <Pressable onPress={openEditor} style={profileStyles.editButton} accessibilityRole="button" accessibilityLabel="Edit profil">
-              <Ionicons name="create-outline" size={17} color={colors.primaryDark} />
+              <Ionicons name="create-outline" size={17} color={colors.primaryStrong} />
               <Text style={profileStyles.editButtonText}>Edit Profil</Text>
             </Pressable>
           </View>
@@ -163,6 +165,25 @@ export default function ProfileScreen() {
             <Text style={profileStyles.rowValue}>1.0.0</Text>
           </View>
           <View style={[profileStyles.row, profileStyles.rowDivider]}>
+            <View style={profileStyles.themeLabel}>
+              <Ionicons
+                name={theme === 'dark' ? 'moon' : 'sunny-outline'}
+                size={19}
+                color={colors.primaryStrong}
+                accessible={false}
+              />
+              <Text style={profileStyles.rowLabel}>Mode Gelap</Text>
+            </View>
+            <Switch
+              accessibilityLabel="Mode Gelap"
+              value={theme === 'dark'}
+              onValueChange={(enabled) => setTheme(enabled ? 'dark' : 'light')}
+              trackColor={{ false: colors.secondary, true: colors.primaryStrong }}
+              ios_backgroundColor={colors.secondary}
+              thumbColor={colors.onAccent}
+            />
+          </View>
+          <View style={[profileStyles.row, profileStyles.rowDivider]}>
             <View style={profileStyles.reminderTextWrap}>
               <Text style={profileStyles.rowLabel}>Pengingat masak harian</Text>
               <Text style={profileStyles.reminderSubtext}>
@@ -174,7 +195,7 @@ export default function ProfileScreen() {
               onValueChange={(next) => void handleReminderToggle(next)}
               disabled={reminderBusy}
               trackColor={{ false: colors.border, true: colors.sage }}
-              thumbColor={colors.white}
+              thumbColor={reminderOn ? colors.onAccent : colors.white}
               accessibilityLabel="Pengingat masak harian"
             />
           </View>
@@ -198,7 +219,7 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Keluar dari akun"
         >
-          <Ionicons name="log-out-outline" size={19} color={colors.primaryDark} />
+          <Ionicons name="log-out-outline" size={19} color={colors.primaryStrong} />
           <Text style={profileStyles.logoutText}>Keluar</Text>
         </Pressable>
       </ScrollView>
@@ -210,17 +231,17 @@ export default function ProfileScreen() {
               <Pressable onPress={() => setEditVisible(false)} accessibilityRole="button" accessibilityLabel="Tutup edit profil"><Ionicons name="close" size={24} color={colors.text} /></Pressable>
             </View>
             <Pressable onPress={() => void chooseAvatar()} style={profileStyles.photoButton} accessibilityRole="button">
-              {avatarUri ? <Image source={{ uri: avatarUri }} style={profileStyles.avatarLarge} /> : <View style={[profileStyles.avatarSmall, profileStyles.avatarLarge]}><Ionicons name="camera-outline" size={28} color={colors.white} /></View>}
+              {avatarUri ? <Image source={{ uri: avatarUri }} style={profileStyles.avatarLarge} /> : <View style={[profileStyles.avatarSmall, profileStyles.avatarLarge]}><Ionicons name="camera-outline" size={28} color={colors.onAccent} /></View>}
               <Text style={profileStyles.photoButtonText}>{avatarUri ? 'Ganti foto profil' : 'Tambah foto profil'}</Text>
             </Pressable>
             <Text style={profileStyles.inputLabel}>Nama</Text>
-            <TextInput value={draftName} onChangeText={setDraftName} maxLength={60} style={profileStyles.input} placeholder="Nama kamu" placeholderTextColor={colors.secondary} accessibilityLabel="Nama profil" />
+            <TextInput keyboardAppearance={theme} value={draftName} onChangeText={setDraftName} maxLength={60} style={profileStyles.input} placeholder="Nama kamu" placeholderTextColor={colors.secondary} accessibilityLabel="Nama profil" />
             <Text style={profileStyles.inputLabel}>Bio</Text>
-            <TextInput value={draftBio} onChangeText={setDraftBio} maxLength={160} multiline style={[profileStyles.input, profileStyles.bioInput]} placeholder="Ceritakan sedikit tentang kamu..." placeholderTextColor={colors.secondary} accessibilityLabel="Bio profil" />
+            <TextInput keyboardAppearance={theme} value={draftBio} onChangeText={setDraftBio} maxLength={160} multiline style={[profileStyles.input, profileStyles.bioInput]} placeholder="Ceritakan sedikit tentang kamu..." placeholderTextColor={colors.secondary} accessibilityLabel="Bio profil" />
             <Text style={profileStyles.charCount}>{draftBio.length}/160</Text>
             {profileError ? <Text style={profileStyles.reminderError}>{profileError}</Text> : null}
             <Pressable onPress={() => void saveProfile()} disabled={profileBusy} style={[profileStyles.saveProfileButton, profileBusy && { opacity: 0.7 }]} accessibilityRole="button">
-              {profileBusy ? <ActivityIndicator color={colors.white} /> : <Text style={profileStyles.saveProfileText}>Simpan Perubahan</Text>}
+              {profileBusy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={profileStyles.saveProfileText}>Simpan Perubahan</Text>}
             </Pressable>
           </View>
         </View>
@@ -229,7 +250,7 @@ export default function ProfileScreen() {
   );
 }
 
-const profileStyles = StyleSheet.create({
+const profileStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 28,
@@ -250,26 +271,26 @@ const profileStyles = StyleSheet.create({
   avatarSmallInitial: {
     fontSize: 20,
     fontFamily: fonts.heading,
-    color: colors.white,
+    color: colors.onAccent,
   },
   profileName: { fontSize: 20, fontFamily: fonts.headingSemi, color: colors.text, marginTop: 9 },
   bio: { fontSize: 13, fontFamily: fonts.body, color: colors.secondary, textAlign: 'center', marginTop: 5, lineHeight: 19 },
   bioEmpty: { fontSize: 13, fontFamily: fonts.body, color: colors.secondary, textAlign: 'center', marginTop: 5, fontStyle: 'italic' },
-  editButton: { flexDirection: 'row', alignItems: 'center', gap: 6, borderColor: colors.primaryDark, borderWidth: 1, borderRadius: radius.pill, minHeight: 40, paddingHorizontal: spacing.md, marginTop: 12 },
-  editButtonText: { fontFamily: fonts.bodySemi, color: colors.primaryDark, fontSize: 13 },
-  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(43,33,24,0.48)' },
+  editButton: { flexDirection: 'row', alignItems: 'center', gap: 6, borderColor: colors.primaryStrong, borderWidth: 1, borderRadius: radius.pill, minHeight: 40, paddingHorizontal: spacing.md, marginTop: 12 },
+  editButtonText: { fontFamily: fonts.bodySemi, color: colors.primaryStrong, fontSize: 13 },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.sheetScrim },
   modalCard: { backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: 32 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
   modalTitle: { fontFamily: fonts.heading, fontSize: 23, color: colors.text },
   photoButton: { alignItems: 'center', marginBottom: spacing.lg },
   avatarLarge: { width: 82, height: 82, borderRadius: 41 },
-  photoButtonText: { color: colors.primaryDark, fontFamily: fonts.bodySemi, marginTop: spacing.sm },
+  photoButtonText: { color: colors.primaryStrong, fontFamily: fonts.bodySemi, marginTop: spacing.sm },
   inputLabel: { color: colors.text, fontFamily: fonts.bodySemi, fontSize: 13, marginBottom: 6 },
   input: { borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 48, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.body, marginBottom: spacing.md },
   bioInput: { minHeight: 88, textAlignVertical: 'top', paddingTop: 12 },
   charCount: { alignSelf: 'flex-end', color: colors.secondary, fontSize: 11, fontFamily: fonts.body, marginTop: -spacing.md, marginBottom: spacing.sm },
-  saveProfileButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
-  saveProfileText: { color: colors.white, fontFamily: fonts.bodyBold },
+  saveProfileButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryStrong, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
+  saveProfileText: { color: colors.onAccent, fontFamily: fonts.bodyBold },
   infoCard: {
     backgroundColor: colors.card,
     borderRadius: 20,
@@ -307,6 +328,11 @@ const profileStyles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  themeLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   rowLabel: {
     fontSize: 14,
     fontFamily: fonts.bodySemi,
@@ -325,14 +351,14 @@ const profileStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 13,
     marginTop: spacing.xl,
     minHeight: 48,
   },
   logoutText: {
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     fontSize: 15,
     fontFamily: fonts.bodyBold,
     marginLeft: 8,
@@ -357,7 +383,7 @@ const profileStyles = StyleSheet.create({
     paddingVertical: 9,
   },
   smallButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 13,
     fontFamily: fonts.bodyBold,
   },
@@ -371,8 +397,8 @@ const profileStyles = StyleSheet.create({
   reminderError: {
     fontSize: 12,
     fontFamily: fonts.body,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     marginTop: 8,
     lineHeight: 17,
   },
-});
+}));

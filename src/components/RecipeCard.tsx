@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { useRecipePhoto } from '../hooks/useRecipePhoto';
 import { isFavorite, toggleFavorite } from '../services/favoriteService';
 import { categoryLabel } from '../services/ingredientTranslation';
@@ -15,6 +17,9 @@ export default function RecipeCard({
   recipe: RecipeSummary;
   variant?: 'card' | 'row';
 }) {
+  const { theme, colors } = useTheme();
+  const cardStyles = cardStylesByTheme[theme];
+  const rowStyles = rowStylesByTheme[theme];
   const [isFav, setIsFav] = useState(false);
   const { photoUri } = useRecipePhoto(recipe.id, recipe.image);
 
@@ -132,7 +137,7 @@ export default function RecipeCard({
   );
 }
 
-const cardStyles = StyleSheet.create({
+const cardStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,
@@ -204,9 +209,9 @@ const cardStyles = StyleSheet.create({
     color: colors.sageText,
     marginLeft: 5,
   },
-});
+}));
 
-const rowStyles = StyleSheet.create({
+const rowStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -255,4 +260,4 @@ const rowStyles = StyleSheet.create({
     color: colors.sageText,
     marginLeft: 5,
   },
-});
+}));

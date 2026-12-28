@@ -12,7 +12,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { cardShadow, colors, fonts, radius, spacing } from '../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { UserRecipe, UserRecipeInput } from '../services/userRecipeService';
 
 interface Props {
@@ -24,6 +26,8 @@ interface Props {
 
 // Formulir yang sama untuk tambah dan edit resep pengguna.
 export default function UserRecipeFormModal({ visible, initial, onClose, onSubmit }: Props) {
+  const { theme, colors } = useTheme();
+  const styles = stylesByTheme[theme];
   // Form di-remount lewat key dari pemanggil tiap dibuka, jadi state
   // awal langsung dari data resep yang diedit.
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -93,6 +97,7 @@ export default function UserRecipeFormModal({ visible, initial, onClose, onSubmi
           <View style={styles.card}>
             <Text style={styles.label}>Judul resep</Text>
             <TextInput
+              keyboardAppearance={theme}
               style={styles.input}
               value={title}
               onChangeText={setTitle}
@@ -101,6 +106,7 @@ export default function UserRecipeFormModal({ visible, initial, onClose, onSubmi
             />
             <Text style={styles.label}>Kategori</Text>
             <TextInput
+              keyboardAppearance={theme}
               style={styles.input}
               value={category}
               onChangeText={setCategory}
@@ -109,6 +115,7 @@ export default function UserRecipeFormModal({ visible, initial, onClose, onSubmi
             />
             <Text style={styles.label}>Bahan (satu bahan per baris)</Text>
             <TextInput
+              keyboardAppearance={theme}
               style={[styles.input, styles.multiline]}
               value={ingredients}
               onChangeText={setIngredients}
@@ -118,6 +125,7 @@ export default function UserRecipeFormModal({ visible, initial, onClose, onSubmi
             />
             <Text style={styles.label}>Langkah memasak</Text>
             <TextInput
+              keyboardAppearance={theme}
               style={[styles.input, styles.multiline]}
               value={instructions}
               onChangeText={setInstructions}
@@ -135,7 +143,7 @@ export default function UserRecipeFormModal({ visible, initial, onClose, onSubmi
               </View>
             ) : (
               <Pressable style={styles.photoButton} onPress={() => void pilihFoto()}>
-                <Ionicons name="image-outline" size={18} color={colors.primaryDark} />
+                <Ionicons name="image-outline" size={18} color={colors.primaryStrong} />
                 <Text style={styles.photoButtonText}>Pilih foto dari galeri</Text>
               </Pressable>
             )}
@@ -154,7 +162,7 @@ export default function UserRecipeFormModal({ visible, initial, onClose, onSubmi
   );
 }
 
-const styles = StyleSheet.create({
+const stylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 28,
@@ -206,7 +214,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   buttonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 15,
     fontFamily: fonts.bodyBold,
   },
@@ -224,7 +232,7 @@ const styles = StyleSheet.create({
   photoButtonText: {
     fontSize: 14,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     marginLeft: 8,
   },
   photoPreview: {
@@ -235,7 +243,7 @@ const styles = StyleSheet.create({
   removePhoto: {
     fontSize: 13,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     marginTop: 8,
   },
   modalHead: {
@@ -250,4 +258,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     lineHeight: 17,
   },
-});
+}));

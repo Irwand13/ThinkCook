@@ -1,7 +1,11 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts } from '../constants/styles';
+import { fonts } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function Loading({ message }: { message?: string }) {
+  const { theme, colors } = useTheme();
+  const loadingStyles = loadingStylesByTheme[theme];
   return (
     <View style={loadingStyles.container}>
       <ActivityIndicator size="large" color={colors.primary} />
@@ -10,7 +14,7 @@ export default function Loading({ message }: { message?: string }) {
   );
 }
 
-const loadingStyles = StyleSheet.create({
+const loadingStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -25,4 +29,4 @@ const loadingStyles = StyleSheet.create({
     color: colors.secondary,
     textAlign: 'center',
   },
-});
+}));

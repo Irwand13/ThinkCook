@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BerbagiSection from '../../components/BerbagiSection';
 import FavoritSection from '../../components/FavoritSection';
-import { colors, fonts, radius, spacing, styles } from '../../constants/styles';
+import { fonts, radius, spacing } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 
 type Segmen = 'favorit' | 'berbagi';
 
@@ -13,6 +14,8 @@ type Segmen = 'favorit' | 'berbagi';
 // Tombol pintas dari halaman lain membuka segmen tertentu lewat
 // parameter ?segmen=berbagi.
 export default function KoleksiScreen() {
+  const { theme, styles } = useTheme();
+  const koleksiStyles = koleksiStylesByTheme[theme];
   const params = useLocalSearchParams<{ segmen?: string }>();
   // Pilihan manual hanya berlaku selama parameternya sama; pintas dari
   // halaman lain membawa parameter baru dan segmennya mengikuti.
@@ -29,7 +32,6 @@ export default function KoleksiScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
       <Text style={styles.pageTitle}>Koleksi</Text>
       <View style={koleksiStyles.segmentWrap}>
         <Pressable
@@ -76,7 +78,7 @@ export default function KoleksiScreen() {
   );
 }
 
-const koleksiStyles = StyleSheet.create({
+const koleksiStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   segmentWrap: {
     flexDirection: 'row',
     marginHorizontal: spacing.xl,
@@ -94,15 +96,15 @@ const koleksiStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentActive: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
   },
   segmentText: {
     fontSize: 14,
     fontFamily: fonts.bodySemi,
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
   },
   segmentTextActive: {
-    color: colors.white,
+    color: colors.onAccent,
     fontFamily: fonts.bodyBold,
   },
-});
+}));

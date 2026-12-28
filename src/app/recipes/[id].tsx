@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -15,7 +15,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
 import { DetailSkeleton } from '../../components/Skeleton';
-import { cardShadow, colors, fonts, radius, spacing, type } from '../../constants/styles';
+import { cardShadow, fonts, radius, spacing, type } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useResponsive } from '../../constants/responsive';
 import { useRecipePhoto } from '../../hooks/useRecipePhoto';
 import { getCookingProgress, saveCookingProgress } from '../../services/cookingProgressService';
@@ -31,6 +33,9 @@ import { shareRecipeBySms } from '../../services/shareService';
 import { Recipe } from '../../types/recipe';
 
 export default function RecipeDetailScreen() {
+  const { theme, colors } = useTheme();
+  const detailStyles = detailStylesByTheme[theme];
+  const isFocused = useIsFocused();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { detailImageHeight, maxContentWidth } = useResponsive();
@@ -213,7 +218,6 @@ export default function RecipeDetailScreen() {
   if (loading) {
     return (
       <View style={detailStyles.statusContainer}>
-        <StatusBar style="dark" />
         <DetailSkeleton />
       </View>
     );
@@ -222,13 +226,12 @@ export default function RecipeDetailScreen() {
   if (error || !recipe) {
     return (
       <View style={detailStyles.statusContainer}>
-        <StatusBar style="dark" />
         <ErrorMessage
           message={error ?? 'Resep tidak ditemukan'}
           onRetry={loadRecipe}
         />
         <Pressable style={detailStyles.backButton} onPress={handleGoBack}>
-          <Ionicons name="arrow-back" size={18} color={colors.white} />
+          <Ionicons name="arrow-back" size={18} color={colors.onAccent} />
           <Text style={detailStyles.backButtonText}>Kembali</Text>
         </Pressable>
       </View>
@@ -257,7 +260,7 @@ export default function RecipeDetailScreen() {
       style={detailStyles.container}
       showsVerticalScrollIndicator={false}
     >
-      <StatusBar style="light" />
+      {isFocused && <StatusBar style="light" />}
       <Image
         source={{ uri: photoUri }}
         style={[detailStyles.image, { height: detailImageHeight }]}
@@ -344,7 +347,7 @@ export default function RecipeDetailScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Simpan foto dari galeri"
               >
-                <Ionicons name="checkmark" size={19} color={colors.white} />
+                <Ionicons name="checkmark" size={19} color={colors.onAccent} />
                 <Text style={detailStyles.photoButtonPrimaryText}>
                   {photoBusy ? 'Menyimpan...' : 'Simpan Foto'}
                 </Text>
@@ -378,7 +381,7 @@ export default function RecipeDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="Ambil foto dengan kamera"
             >
-              <Ionicons name="camera" size={19} color={colors.white} />
+              <Ionicons name="camera" size={19} color={colors.onAccent} />
               <Text style={detailStyles.photoButtonPrimaryText}>
                 Ambil Foto
               </Text>
@@ -395,7 +398,7 @@ export default function RecipeDetailScreen() {
               <Ionicons
                 name="images-outline"
                 size={19}
-                color={colors.primaryDark}
+                color={colors.primaryStrong}
               />
               <Text style={detailStyles.photoButtonOutlineText}>
                 Pilih dari Galeri
@@ -414,7 +417,7 @@ export default function RecipeDetailScreen() {
                 <Ionicons
                   name="trash-outline"
                   size={19}
-                  color={colors.primaryDark}
+                  color={colors.primaryStrong}
                 />
                 <Text style={detailStyles.photoButtonOutlineText}>
                   Hapus Foto
@@ -472,7 +475,7 @@ export default function RecipeDetailScreen() {
                 <Ionicons
                   name={checked ? 'checkmark-circle' : 'ellipse-outline'}
                   size={24}
-                  color={checked ? colors.primaryDark : colors.secondary}
+                  color={checked ? colors.primaryStrong : colors.secondary}
                 />
                 <Text
                   style={[
@@ -505,7 +508,7 @@ export default function RecipeDetailScreen() {
           <Ionicons
             name={cookingMode ? 'checkmark' : 'flame'}
             size={19}
-            color={colors.white}
+            color={colors.onAccent}
           />
           <Text style={detailStyles.cookButtonText}>
             {cookingMode ? 'Selesai Memasak' : 'Mulai Mode Masak'}
@@ -562,7 +565,7 @@ export default function RecipeDetailScreen() {
                 ]}
               >
                 {done ? (
-                  <Ionicons name="checkmark" size={15} color={colors.white} />
+                  <Ionicons name="checkmark" size={15} color={colors.onAccent} />
                 ) : (
                   <Text style={detailStyles.stepNumberText}>{index + 1}</Text>
                 )}
@@ -593,7 +596,7 @@ export default function RecipeDetailScreen() {
             accessibilityRole="button"
             accessibilityLabel="Tonton di YouTube"
           >
-            <Ionicons name="logo-youtube" size={20} color={colors.primaryDark} />
+            <Ionicons name="logo-youtube" size={20} color={colors.primaryStrong} />
             <Text style={detailStyles.youtubeText}>Tonton di YouTube</Text>
           </Pressable>
         ) : null}
@@ -607,7 +610,7 @@ export default function RecipeDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Bagikan resep ini via SMS"
         >
-          <Ionicons name="chatbox-outline" size={20} color={colors.primaryDark} />
+          <Ionicons name="chatbox-outline" size={20} color={colors.primaryStrong} />
           <Text style={detailStyles.youtubeText}>Bagikan via SMS</Text>
         </Pressable>
         {smsNote ? (
@@ -623,7 +626,7 @@ export default function RecipeDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Kembali"
         >
-          <Ionicons name="arrow-back" size={18} color={colors.primaryDark} />
+          <Ionicons name="arrow-back" size={18} color={colors.primaryStrong} />
           <Text style={detailStyles.backButtonGhostText}>Kembali</Text>
         </Pressable>
       </View>
@@ -631,7 +634,7 @@ export default function RecipeDetailScreen() {
   );
 }
 
-const detailStyles = StyleSheet.create({
+const detailStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -659,7 +662,7 @@ const detailStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...cardShadow,
@@ -680,7 +683,7 @@ const detailStyles = StyleSheet.create({
     marginTop: spacing.md,
   },
   chipPrimary: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.pill,
     paddingHorizontal: 11,
     paddingVertical: 5,
@@ -690,7 +693,7 @@ const detailStyles = StyleSheet.create({
   chipPrimaryText: {
     fontSize: 12,
     fontFamily: fonts.bodySemi,
-    color: colors.white,
+    color: colors.onAccent,
   },
   chipSage: {
     backgroundColor: colors.sage,
@@ -703,7 +706,7 @@ const detailStyles = StyleSheet.create({
   chipSageText: {
     fontSize: 12,
     fontFamily: fonts.bodySemi,
-    color: colors.white,
+    color: colors.onAccent,
   },
   chipOutline: {
     borderWidth: 1,
@@ -741,14 +744,14 @@ const detailStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 13,
     paddingHorizontal: 16,
     gap: 8,
   },
   photoButtonPrimaryText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 15,
     fontFamily: fonts.bodyBold,
   },
@@ -758,14 +761,14 @@ const detailStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 13,
     paddingHorizontal: 16,
     gap: 8,
   },
   photoButtonOutlineText: {
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     fontSize: 15,
     fontFamily: fonts.bodyBold,
   },
@@ -905,7 +908,7 @@ const detailStyles = StyleSheet.create({
   stepNumberText: {
     fontSize: 13,
     fontFamily: fonts.bodyBold,
-    color: colors.white,
+    color: colors.onAccent,
   },
   stepText: {
     flex: 1,
@@ -918,7 +921,7 @@ const detailStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 15,
     marginTop: 14,
@@ -934,7 +937,7 @@ const detailStyles = StyleSheet.create({
     opacity: 0.6,
   },
   cookButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 16,
     fontFamily: fonts.bodyBold,
     marginLeft: 8,
@@ -945,13 +948,13 @@ const detailStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     borderRadius: radius.lg,
     paddingVertical: 13,
     marginTop: 12,
   },
   youtubeText: {
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     fontSize: 15,
     fontFamily: fonts.bodyBold,
     marginLeft: 8,
@@ -968,14 +971,14 @@ const detailStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     paddingVertical: 14,
     borderRadius: radius.lg,
     marginTop: 22,
     marginBottom: 30,
   },
   backButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 16,
     fontFamily: fonts.bodyBold,
     marginLeft: 8,
@@ -988,16 +991,16 @@ const detailStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     paddingVertical: 14,
     borderRadius: radius.lg,
     marginTop: 22,
     marginBottom: 30,
   },
   backButtonGhostText: {
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     fontSize: 16,
     fontFamily: fonts.bodyBold,
     marginLeft: 8,
   },
-});
+}));

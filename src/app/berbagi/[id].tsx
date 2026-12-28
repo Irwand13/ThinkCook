@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -15,7 +14,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import UserRecipeFormModal from '../../components/UserRecipeFormModal';
-import { cardShadow, colors, fonts, radius, spacing } from '../../constants/styles';
+import { cardShadow, fonts, radius, spacing } from '../../constants/styles';
+import { createThemedStyles } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { categoryLabel } from '../../services/ingredientTranslation';
 import {
   getUserRecipeById,
@@ -28,6 +29,8 @@ import {
 // Detail resep pengguna: bahan dan langkah penuh. Edit dan hapus
 // hanya muncul untuk resep milik sendiri.
 export default function BerbagiDetailScreen() {
+  const { theme, colors } = useTheme();
+  const styles = stylesByTheme[theme];
   const { id } = useLocalSearchParams<{ id: string }>();
   const [recipe, setRecipe] = useState<UserRecipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,7 +89,6 @@ export default function BerbagiDetailScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-      <StatusBar style="dark" />
       <View style={styles.head}>
         <Pressable
           onPress={() => router.back()}
@@ -128,20 +130,20 @@ export default function BerbagiDetailScreen() {
 
           <View style={styles.actions}>
             <Pressable style={styles.shareButton} onPress={() => void bagikan()}>
-              <Ionicons name="share-social-outline" size={16} color={colors.white} />
+              <Ionicons name="share-social-outline" size={16} color={colors.onAccent} />
               <Text style={styles.shareButtonText}>Bagikan</Text>
             </Pressable>
             {recipe.mine ? (
               <>
                 <Pressable style={styles.outlineButton} onPress={() => setEditOpen(true)}>
-                  <Ionicons name="create-outline" size={16} color={colors.primaryDark} />
+                  <Ionicons name="create-outline" size={16} color={colors.primaryStrong} />
                   <Text style={styles.outlineButtonText}>Edit</Text>
                 </Pressable>
                 <Pressable
                   style={styles.outlineButton}
                   onPress={() => setConfirmDelete(true)}
                 >
-                  <Ionicons name="trash-outline" size={16} color={colors.primaryDark} />
+                  <Ionicons name="trash-outline" size={16} color={colors.primaryStrong} />
                   <Text style={styles.outlineButtonText}>Hapus</Text>
                 </Pressable>
               </>
@@ -188,7 +190,7 @@ export default function BerbagiDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const stylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -275,7 +277,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   shareButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 13,
     fontFamily: fonts.bodyBold,
     marginLeft: 6,
@@ -284,7 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.primaryDark,
+    borderColor: colors.primaryStrong,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -293,7 +295,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   outlineButtonText: {
-    color: colors.primaryDark,
+    color: colors.primaryStrong,
     fontSize: 13,
     fontFamily: fonts.bodyBold,
     marginLeft: 6,
@@ -301,7 +303,7 @@ const styles = StyleSheet.create({
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryStrong,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -332,4 +334,4 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     marginTop: spacing.lg,
   },
-});
+}));

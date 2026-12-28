@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '../constants/styles';
+import { radius, spacing } from '../constants/styles';
+import { createThemedStyles } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 export function SkeletonBlock({
   width,
@@ -11,6 +13,8 @@ export function SkeletonBlock({
   height: number;
   style?: object;
 }) {
+  const { theme } = useTheme();
+  const skeletonStyles = skeletonStylesByTheme[theme];
   const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
@@ -45,6 +49,8 @@ export function SkeletonBlock({
 }
 
 export function CardSkeleton() {
+  const { theme } = useTheme();
+  const skeletonStyles = skeletonStylesByTheme[theme];
   return (
     <View style={skeletonStyles.card}>
       <SkeletonBlock height={170} style={skeletonStyles.imageBlock} />
@@ -57,6 +63,8 @@ export function CardSkeleton() {
 }
 
 export function ListSkeleton({ count = 2 }: { count?: number }) {
+  const { theme } = useTheme();
+  const skeletonStyles = skeletonStylesByTheme[theme];
   return (
     <View style={skeletonStyles.listWrap}>
       {Array.from({ length: count }).map((_, i) => (
@@ -67,6 +75,8 @@ export function ListSkeleton({ count = 2 }: { count?: number }) {
 }
 
 export function HomeSkeleton() {
+  const { theme } = useTheme();
+  const skeletonStyles = skeletonStylesByTheme[theme];
   return (
     <View>
       <SkeletonBlock width="45%" height={20} style={{ marginTop: spacing.md }} />
@@ -90,6 +100,8 @@ export function HomeSkeleton() {
 }
 
 export function DetailSkeleton() {
+  const { theme } = useTheme();
+  const skeletonStyles = skeletonStylesByTheme[theme];
   return (
     <View style={skeletonStyles.detailWrap}>
       <SkeletonBlock height={280} style={skeletonStyles.imageBlock} />
@@ -111,7 +123,7 @@ export function DetailSkeleton() {
   );
 }
 
-const skeletonStyles = StyleSheet.create({
+const skeletonStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   block: {
     backgroundColor: colors.border,
     borderRadius: radius.sm,
@@ -146,4 +158,4 @@ const skeletonStyles = StyleSheet.create({
   detailBody: {
     padding: spacing.xl,
   },
-});
+}));
