@@ -3,7 +3,6 @@ import { RecipeSummary } from '../types/recipe';
 import { pullUserData, pushUserData, unionById } from './userDataSync';
 
 const KEY = 'thinkcook:kos-plan';
-const BUDGET_KEY = 'thinkcook:kos-weekly-budget';
 
 export async function getKosPlan(): Promise<RecipeSummary[]> {
   let local: RecipeSummary[] = [];
@@ -26,19 +25,26 @@ export async function saveKosPlan(recipes: RecipeSummary[]): Promise<void> {
   void pushUserData('kos-plan', recipes);
 }
 
-export async function getWeeklyBudget(): Promise<number | null> {
-  const raw = await AsyncStorage.getItem(BUDGET_KEY);
-  const value = Number(raw);
-  if (raw && Number.isFinite(value) && value > 0) return value;
-  const remote = await pullUserData<number>('kos-weekly-budget');
-  if (typeof remote === 'number' && remote > 0) {
-    await AsyncStorage.setItem(BUDGET_KEY, String(remote)).catch(() => {});
-    return remote;
+
+const CHECKED_KEY = 'thinkcook:kos-shopping-checked';
+
+export async function getCheckedShopping(): Promise<string[]> {
+  let local: string[] = [];
+  try {
+    const raw = await AsyncStorage.getItem(CHECKED_KEY);
+    local = raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    local = [];
   }
-  return null;
+  const remote = await pullUserData<string[]>('kos-shopping-checked');
+  const merged = [...new Set([...local, ...(Array.isArray(remote) ? remote : [])])];
+  if (merged.length !== local.length) {
+    await AsyncStorage.setItem(CHECKED_KEY, JSON.stringify(merged)).catch(() => {});
+  }
+  return merged;
 }
 
-export async function saveWeeklyBudget(value: number): Promise<void> {
-  await AsyncStorage.setItem(BUDGET_KEY, String(value));
-  void pushUserData('kos-weekly-budget', value);
+export async function saveCheckedShopping(names: string[]): Promise<void> {
+  await AsyncStorage.setItem(CHECKED_KEY, JSON.stringify(names));
+  void pushUserData('kos-shopping-checked', names);
 }

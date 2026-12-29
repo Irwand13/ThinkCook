@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -11,10 +11,8 @@ import { createThemedStyles } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { categoryLabel } from '../../services/ingredientTranslation';
 import { findRecipesByIngredients, getRecipeById } from '../../services/recipeService';
-import { getKosPlan, getWeeklyBudget, saveKosPlan, saveWeeklyBudget } from '../../services/kosPlanService';
+import { getCheckedShopping, getKosPlan, saveCheckedShopping, saveKosPlan } from '../../services/kosPlanService';
 import { RecipeSummary } from '../../types/recipe';
-
-const rupiah = (value: number) => `Rp${Math.round(value).toLocaleString('id-ID')}`;
 
 export default function HematScreen() {
   const { theme, colors, styles } = useTheme();
@@ -22,21 +20,18 @@ export default function HematScreen() {
   const [ingredients, setIngredients] = useState('');
   const [results, setResults] = useState<RecipeSummary[]>([]);
   const [plan, setPlan] = useState<RecipeSummary[]>([]);
-  const [budgetInput, setBudgetInput] = useState('');
-  const [budget, setBudget] = useState<number | null>(null);
   const [shopping, setShopping] = useState<string[]>([]);
+  const [checked, setChecked] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [searched, setSearched] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getKosPlan(), getWeeklyBudget()]).then(([savedPlan, savedBudget]) => {
+    Promise.all([getKosPlan(), getCheckedShopping()]).then(([savedPlan, savedChecked]) => {
       if (active) {
         setPlan(savedPlan);
-        setBudget(savedBudget);
-        setBudgetInput(savedBudget ? String(savedBudget) : '');
+        setChecked(savedChecked);
       }
     });
     return () => { active = false; };
@@ -55,12 +50,16 @@ export default function HematScreen() {
         const key = ingredient.name.trim().toLowerCase();
         if (key) names.set(key, ingredient.name.trim());
       }));
-      setShopping([...names.values()].sort((a, b) => a.localeCompare(b)));
+      const list = [...names.values()].sort((a, b) => a.localeCompare(b));
+      setShopping(list);
+      setChecked((prev) => {
+        const kept = prev.filter((name) => list.includes(name));
+        if (kept.length !== prev.length) void saveCheckedShopping(kept);
+        return kept;
+      });
     });
     return () => { active = false; };
   }, [plan]);
-
-  const targetPerMeal = useMemo(() => budget ? budget / 21 : null, [budget]);
 
   async function searchByIngredients() {
     if (!ingredients.trim()) return;
@@ -76,21 +75,20 @@ export default function HematScreen() {
     }
   }
 
+  async function toggleChecked(name: string) {
+    const next = checked.includes(name)
+      ? checked.filter((item) => item !== name)
+      : [...checked, name];
+    setChecked(next);
+    await saveCheckedShopping(next);
+  }
+
   async function togglePlan(recipe: RecipeSummary) {
     const next = plan.some((item) => item.id === recipe.id)
       ? plan.filter((item) => item.id !== recipe.id)
       : [...plan, recipe];
     setPlan(next);
     await saveKosPlan(next);
-  }
-
-  async function storeBudget() {
-    const value = Number(budgetInput.replace(/[^\d]/g, ''));
-    if (!Number.isFinite(value) || value <= 0) return;
-    setBudget(value);
-    await saveWeeklyBudget(value);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1800);
   }
 
   const stepCircle = (n: number, state: 'done' | 'active' | 'idle') => (
@@ -117,33 +115,7 @@ export default function HematScreen() {
 
             <View style={page.step}>
               <View style={page.rail}>
-                {stepCircle(1, budget ? 'done' : 'idle')}
-                <View style={page.line} />
-              </View>
-              <View style={page.stepBody}>
-                <Text style={page.heading}>Budget mingguan</Text>
-                <View style={page.budgetStrip}>
-                  <View style={page.budgetIcon}>
-                    <Ionicons name="wallet-outline" size={20} color={colors.sageText} />
-                  </View>
-                  <View style={page.budgetInfo}>
-                    <Text style={page.budgetValue}>{budget ? rupiah(budget) : 'Belum diatur'}</Text>
-                    {targetPerMeal ? <Text style={page.budgetTarget}>±{rupiah(targetPerMeal)} / makan</Text> : null}
-                  </View>
-                  <View style={page.budgetEdit}>
-                    <Text style={page.currency}>Rp</Text>
-                    <TextInput value={budgetInput} onChangeText={setBudgetInput} keyboardType="number-pad" placeholder="250000" placeholderTextColor={colors.secondary} style={page.budgetInput} accessibilityLabel="Budget makan mingguan" />
-                    <Pressable onPress={() => void storeBudget()} style={page.saveButton} accessibilityRole="button" accessibilityLabel="Simpan budget">
-                      <Ionicons name={saved ? 'checkmark' : 'pencil'} size={17} color={colors.onAccent} />
-                    </Pressable>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            <View style={page.step}>
-              <View style={page.rail}>
-                {stepCircle(2, results.length > 0 ? 'done' : 'active')}
+                {stepCircle(1, results.length > 0 ? 'done' : 'active')}
                 <View style={page.line} />
               </View>
               <View style={page.stepBody}>
@@ -161,7 +133,7 @@ export default function HematScreen() {
             {results.length > 0 ? (
               <View style={page.stepHeadOnly}>
                 <View style={page.rail}>
-                  {stepCircle(3, plan.length > 0 ? 'done' : 'active')}
+                  {stepCircle(2, plan.length > 0 ? 'done' : 'active')}
                   <View style={page.line} />
                 </View>
                 <View style={page.stepBody}>
@@ -174,7 +146,7 @@ export default function HematScreen() {
             ) : searched && !loading ? (
               <View style={page.step}>
                 <View style={page.rail}>
-                  {stepCircle(3, 'idle')}
+                  {stepCircle(2, 'idle')}
                   <View style={page.line} />
                 </View>
                 <View style={page.stepBody}>
@@ -227,7 +199,7 @@ export default function HematScreen() {
         ListFooterComponent={(
           <View style={page.step}>
             <View style={page.rail}>
-              {stepCircle(4, plan.length > 0 ? 'active' : 'idle')}
+              {stepCircle(3, plan.length > 0 ? 'active' : 'idle')}
             </View>
             <View style={page.stepBody}>
               <View style={page.headRow}>
@@ -252,14 +224,18 @@ export default function HematScreen() {
                 <View style={page.shoppingBox}>
                   <View style={page.headRow}>
                     <Text style={page.shoppingHeading}>Daftar belanja</Text>
-                    <Text style={page.count}>{shopping.length} bahan</Text>
+                    <Text style={page.count}>{checked.filter((name) => shopping.includes(name)).length} dari {shopping.length} bahan</Text>
                   </View>
                   <View style={page.shoppingGrid}>
-                    {shopping.map((name) => (
-                      <View key={name} style={page.shoppingChip}>
-                        <Text style={page.shoppingItem} numberOfLines={1}>{name}</Text>
-                      </View>
-                    ))}
+                    {shopping.map((name) => {
+                      const done = checked.includes(name);
+                      return (
+                        <Pressable key={name} onPress={() => void toggleChecked(name)} style={[page.shoppingChip, done && page.shoppingChipDone]} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${name}, ${done ? 'sudah ada' : 'belum ada'}`}>
+                          <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={done ? colors.sage : colors.secondary} />
+                          <Text style={[page.shoppingItem, done && page.shoppingItemDone]} numberOfLines={1}>{name}</Text>
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 </View>
               ) : null}
@@ -288,15 +264,6 @@ const pageByTheme = createThemedStyles((colors) => StyleSheet.create({
   heading: { ...type.section, color: colors.text, marginTop: 2, marginBottom: spacing.md },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   count: { ...type.caption, color: colors.sageText, backgroundColor: colors.sageLight, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: 'hidden', marginBottom: spacing.md },
-  budgetStrip: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.sageLight, borderRadius: radius.lg, padding: spacing.md },
-  budgetIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  budgetInfo: { flex: 1, marginLeft: spacing.md },
-  budgetValue: { fontFamily: fonts.headingSemi, fontSize: type.section.fontSize, lineHeight: type.section.lineHeight, color: colors.text },
-  budgetTarget: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.sageText },
-  budgetEdit: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingLeft: spacing.sm, marginLeft: spacing.sm },
-  currency: { ...type.bodySm, fontFamily: fonts.bodySemi, color: colors.secondary },
-  budgetInput: { width: 76, minHeight: 44, paddingHorizontal: spacing.xs, color: colors.text, fontFamily: fonts.body },
-  saveButton: { backgroundColor: colors.primaryStrong, width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md },
   searchCard: { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, ...cardShadow },
   ingredientInput: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontFamily: fonts.body, marginBottom: spacing.sm },
   searchButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primaryStrong, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
@@ -322,6 +289,8 @@ const pageByTheme = createThemedStyles((colors) => StyleSheet.create({
   shoppingBox: { backgroundColor: colors.sageLight, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.md },
   shoppingHeading: { ...type.body, fontFamily: fonts.bodyBold, color: colors.sageText, marginBottom: spacing.md },
   shoppingGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  shoppingChip: { width: '48%', backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginBottom: spacing.sm },
-  shoppingItem: { ...type.bodySm, color: colors.text },
+  shoppingChip: { width: '48%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginBottom: spacing.sm },
+  shoppingChipDone: { opacity: 0.55 },
+  shoppingItem: { ...type.bodySm, flex: 1, color: colors.text },
+  shoppingItemDone: { textDecorationLine: 'line-through', color: colors.secondary },
 }));
