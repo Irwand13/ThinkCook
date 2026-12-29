@@ -135,6 +135,7 @@ function callbackUrl(): string {
 export async function signInWithGoogle(): Promise<AuthUser | null> {
   requireConfig();
   const redirectTo = callbackUrl();
+  console.warn('Alamat balik Google:', redirectTo);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo },
