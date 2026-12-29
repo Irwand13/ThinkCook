@@ -126,9 +126,15 @@ export async function login(email: string, password: string): Promise<AuthUser> 
   return toAuthUser(data.user);
 }
 
+// createURL menghasilkan thinkcook:///auth/callback (tiga garis miring)
+// dan router tidak mengenalinya, jadi rapikan jadi dua garis miring
+function callbackUrl(): string {
+  return Linking.createURL('auth/callback').replace('thinkcook:///', 'thinkcook://');
+}
+
 export async function signInWithGoogle(): Promise<AuthUser | null> {
   requireConfig();
-  const redirectTo = Linking.createURL('auth/callback');
+  const redirectTo = callbackUrl();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo },
@@ -159,7 +165,7 @@ export async function resetPassword(email: string): Promise<void> {
     throw new Error('Isi email kamu dulu, lalu tekan Lupa kata sandi.');
   }
   const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-    redirectTo: Linking.createURL('auth/callback'),
+    redirectTo: callbackUrl(),
   });
   if (error) throw friendlyError(error);
 }
