@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
+import AppHeader from '../../components/AppHeader';
 import { cardShadow, fonts, radius, spacing, type } from '../../constants/styles';
 import { createThemedStyles } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -102,8 +103,9 @@ export default function HematScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={(
           <>
-            <Text style={styles.pageTitle}>Menu Anak Kos</Text>
-            <Text style={styles.pageSubtitle}>Masak dari bahan yang ada, jaga budget, susun belanja mingguan.</Text>
+            <View style={page.headerBleed}>
+              <AppHeader greeting="Masak dari bahan yang ada" title="Menu Anak Kos" />
+            </View>
 
             <View style={page.budgetStrip}>
               <View style={page.budgetIcon}>
@@ -223,6 +225,7 @@ export default function HematScreen() {
 
 const pageByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 3 },
+  headerBleed: { marginHorizontal: -spacing.xl },
   heading: { ...type.section, color: colors.text },
   helper: { ...type.bodySm, color: colors.secondary, marginTop: spacing.xs },
   budgetStrip: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.sageLight, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.md },

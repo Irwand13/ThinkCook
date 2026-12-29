@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
+import AppHeader from '../../components/AppHeader';
 import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton } from '../../components/Skeleton';
 import { spacing } from '../../constants/styles';
@@ -212,10 +213,7 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
 
-      <Text style={styles.pageTitle}>Cari Resep</Text>
-      <Text style={styles.pageSubtitle}>
-        Jelajahi ribuan resep dari database TheMealDB
-      </Text>
+      <AppHeader greeting="Jelajahi ribuan resep" title="Cari Resep" />
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color={colors.secondary} />

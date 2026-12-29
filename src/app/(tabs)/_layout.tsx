@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet } from 'react-native';
 import { fonts, radius, shadows } from '../../constants/styles';
 import { createThemedStyles } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 type IoniconsName = keyof typeof Ionicons.glyphMap;
 
@@ -18,14 +20,51 @@ function TabIcon({
 }) {
   const { theme, colors } = useTheme();
   const tabStyles = tabStylesByTheme[theme];
+  const reducedMotion = useReducedMotion();
+  const bounce = useRef(new Animated.Value(focused ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      bounce.setValue(focused ? 1 : 0);
+      return;
+    }
+    Animated.spring(bounce, {
+      toValue: focused ? 1 : 0,
+      friction: 5,
+      tension: 160,
+      useNativeDriver: true,
+    }).start();
+  }, [bounce, focused, reducedMotion]);
+
   return (
-    <View style={[tabStyles.iconWrap, focused && tabStyles.iconWrapActive]}>
+    <Animated.View
+      style={[
+        tabStyles.iconWrap,
+        focused && tabStyles.iconWrapActive,
+        {
+          transform: [
+            {
+              translateY: bounce.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, -3],
+              }),
+            },
+            {
+              scale: bounce.interpolate({
+                inputRange: [0, 1],
+                outputRange: [1, 1.08],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
       <Ionicons
         name={focused ? activeName : inactiveName}
         size={26}
         color={focused ? colors.onAccent : colors.text}
       />
-    </View>
+    </Animated.View>
   );
 }
 

@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppHeader from '../../components/AppHeader';
 import { cardShadow, fonts, radius, spacing } from '../../constants/styles';
 import { createThemedStyles } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -120,6 +121,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+      <AppHeader greeting="Akun dan pengaturanmu" title="Profil" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={profileStyles.content}
@@ -261,7 +263,7 @@ export default function ProfileScreen() {
 const profileStylesByTheme = createThemedStyles((colors) => StyleSheet.create({
   content: {
     paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingTop: spacing.sm,
     paddingBottom: 112,
   },
   identityHead: {

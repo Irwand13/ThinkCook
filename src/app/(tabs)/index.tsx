@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppHeader from '../../components/AppHeader';
 import ErrorMessage from '../../components/ErrorMessage';
 import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton, SkeletonBlock } from '../../components/Skeleton';
@@ -25,7 +26,6 @@ import { getCategories, getRandomRecipe, getRandomRecipes, getRecipes } from '..
 import { categoryLabel } from '../../services/ingredientTranslation';
 import { Recipe, RecipeSummary } from '../../types/recipe';
 
-const APP_NAME = 'ThinkCook';
 
 function acak<T>(items: T[]): T[] {
   const hasil = [...items];
@@ -320,12 +320,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
 
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Image source={require('../../../assets/logo/icon-1024.png')} style={styles.logoImage} />
-          <Text style={styles.appName}>{APP_NAME}</Text>
-        </View>
-      </View>
+      <AppHeader greeting="Selamat datang di dapurmu" title="Mau masak apa hari ini?" />
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color={colors.secondary} />

@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppHeader from '../../components/AppHeader';
 import BerbagiSection from '../../components/BerbagiSection';
 import FavoritSection from '../../components/FavoritSection';
 import { fonts, radius, spacing } from '../../constants/styles';
@@ -32,7 +33,7 @@ export default function KoleksiScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <Text style={styles.pageTitle}>Koleksi</Text>
+      <AppHeader greeting="Favorit dan resep berbagimu" title="Koleksi" />
       <View style={koleksiStyles.segmentWrap}>
         <Pressable
           style={[

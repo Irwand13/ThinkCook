@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardShadow, fonts, radius, spacing } from '../constants/styles';
 import { createThemedStyles } from '../constants/theme';
 import { useTheme } from '../contexts/ThemeContext';
 import { useRecipePhoto } from '../hooks/useRecipePhoto';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { isFavorite, toggleFavorite } from '../services/favoriteService';
 import { categoryLabel } from '../services/ingredientTranslation';
 import { RecipeSummary } from '../types/recipe';
@@ -21,6 +22,8 @@ export default function RecipeCard({
   const cardStyles = cardStylesByTheme[theme];
   const rowStyles = rowStylesByTheme[theme];
   const [isFav, setIsFav] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const heartPulse = useRef(new Animated.Value(1)).current;
   const { photoUri } = useRecipePhoto(recipe.id, recipe.image);
 
   useEffect(() => {
@@ -38,6 +41,15 @@ export default function RecipeCard({
   }, [recipe.id]);
 
   const handleToggleFavorite = async (): Promise<void> => {
+    if (!reducedMotion) {
+      heartPulse.setValue(0.7);
+      Animated.spring(heartPulse, {
+        toValue: 1,
+        friction: 4,
+        tension: 220,
+        useNativeDriver: true,
+      }).start();
+    }
     const statusTerbaru = await toggleFavorite(recipe);
     setIsFav(statusTerbaru);
   };
@@ -64,11 +76,13 @@ export default function RecipeCard({
       }
       accessibilityState={{ selected: isFav }}
     >
-      <Ionicons
-        name={isFav ? 'heart' : 'heart-outline'}
-        size={21}
-        color={colors.primary}
-      />
+      <Animated.View style={{ transform: [{ scale: heartPulse }] }}>
+        <Ionicons
+          name={isFav ? 'heart' : 'heart-outline'}
+          size={21}
+          color={colors.primary}
+        />
+      </Animated.View>
     </Pressable>
   );
 
