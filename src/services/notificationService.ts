@@ -19,6 +19,54 @@ const REMINDER_KEY = 'thinkcook:reminder';
 const REMINDER_HOUR = 5;
 const REMINDER_MINUTE = 0;
 const CHANNEL_ID = 'daily-reminder';
+const HISTORY_KEY = 'thinkcook:notification-history';
+
+export interface NotificationHistoryItem {
+  id: string;
+  title: string;
+  body: string;
+  at: number;
+  read: boolean;
+}
+
+export async function getNotificationHistory(): Promise<NotificationHistoryItem[]> {
+  try {
+    const raw = await AsyncStorage.getItem(HISTORY_KEY);
+    return raw ? (JSON.parse(raw) as NotificationHistoryItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function getUnreadNotificationCount(): Promise<number> {
+  const items = await getNotificationHistory();
+  return items.filter((item) => !item.read).length;
+}
+
+export async function markNotificationHistoryRead(): Promise<void> {
+  const items = await getNotificationHistory();
+  await AsyncStorage.setItem(
+    HISTORY_KEY,
+    JSON.stringify(items.map((item) => ({ ...item, read: true }))),
+  );
+}
+
+// Catat notifikasi lokal ke riwayat supaya bisa dilihat lagi dari lonceng.
+async function recordNotification(title: string, body: string): Promise<void> {
+  try {
+    const items = await getNotificationHistory();
+    const item: NotificationHistoryItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title,
+      body,
+      at: Date.now(),
+      read: false,
+    };
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify([item, ...items].slice(0, 50)));
+  } catch {
+    // riwayat gagal dicatat tidak boleh mengganggu
+  }
+}
 
 export function setupNotifications(): void {
   if (Platform.OS === 'web') return;
@@ -126,6 +174,7 @@ export async function setDailyReminder(
       },
     });
     await AsyncStorage.setItem(REMINDER_KEY, id);
+    await recordNotification('Pengingat masak aktif', 'Pengingat harian jam 05.00 sudah dijadwalkan.');
     return { ok: true };
   } catch (error) {
     return {
@@ -153,6 +202,7 @@ export async function notifyFavoriteAdded(title: string): Promise<void> {
       },
       trigger: null,
     });
+    await recordNotification('Resep disimpan', `"${title}" sudah masuk daftar favoritmu.`);
   } catch {
     // notifikasi gagal tidak boleh mengganggu
   }

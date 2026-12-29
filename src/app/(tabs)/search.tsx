@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorMessage from '../../components/ErrorMessage';
 import AppHeader from '../../components/AppHeader';
+import { useHideOnScrollHeader } from '../../hooks/useHideOnScrollHeader';
 import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton } from '../../components/Skeleton';
 import { spacing } from '../../constants/styles';
@@ -18,6 +19,7 @@ import { RecipeSummary } from '../../types/recipe';
 
 export default function SearchScreen() {
   const { theme, colors, styles } = useTheme();
+  const { onScroll, onHeaderLayout, headerStyle } = useHideOnScrollHeader();
   const recommendStyles = recommendStylesByTheme[theme];
   const { q } = useLocalSearchParams<{ q?: string }>();
   const { columns, maxContentWidth } = useResponsive();
@@ -157,6 +159,8 @@ export default function SearchScreen() {
           )}
           contentContainerStyle={[styles.listContent, { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' }]}
           showsVerticalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
         />
       );
     }
@@ -206,6 +210,8 @@ export default function SearchScreen() {
           { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' },
         ]}
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
       />
     );
   };
@@ -213,7 +219,9 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
 
-      <AppHeader greeting="Jelajahi ribuan resep" title="Cari Resep" />
+      <Animated.View style={headerStyle} onLayout={onHeaderLayout}>
+        <AppHeader greeting="Jelajahi ribuan resep" title="Cari Resep" />
+      </Animated.View>
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color={colors.secondary} />

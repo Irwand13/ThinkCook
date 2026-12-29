@@ -8,6 +8,7 @@ import { createThemedStyles } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { getUnreadNotificationCount } from '../services/notificationService';
 
 interface AppHeaderProps {
   greeting: string;
@@ -21,6 +22,7 @@ export default function AppHeader({ greeting, title }: AppHeaderProps) {
   const { user } = useAuth();
   const headerStyles = themedStyles[theme];
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [unread, setUnread] = useState(0);
   const reducedMotion = useReducedMotion();
   const bellSwing = useRef(new Animated.Value(0)).current;
 
@@ -43,6 +45,9 @@ export default function AppHeader({ greeting, title }: AppHeaderProps) {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      getUnreadNotificationCount()
+        .then((count) => { if (active) setUnread(count); })
+        .catch(() => {});
       if (user?.email) {
         AsyncStorage.getItem(`thinkcook:avatar:${user.email}`)
           .then((saved) => {
@@ -76,11 +81,11 @@ export default function AppHeader({ greeting, title }: AppHeaderProps) {
             style={({ pressed }) => [headerStyles.bell, pressed && headerStyles.pressed]}
             onPress={() => {
               swingBell();
-              router.push('/(tabs)/profile');
+              router.push('/notifikasi');
             }}
             accessibilityRole="button"
-            accessibilityLabel="Pengingat dan notifikasi"
-            accessibilityHint="Membuka pengaturan pengingat masak harian di Profil"
+            accessibilityLabel={unread > 0 ? `Riwayat notifikasi, ${unread} belum dilihat` : 'Riwayat notifikasi'}
+            accessibilityHint="Membuka riwayat notifikasi ThinkCook"
           >
             <Animated.View
               style={{
@@ -96,6 +101,7 @@ export default function AppHeader({ greeting, title }: AppHeaderProps) {
             >
               <Ionicons name="notifications-outline" size={21} color={colors.text} />
             </Animated.View>
+            {unread > 0 ? <View style={headerStyles.badge} /> : null}
           </Pressable>
           <Pressable
             style={({ pressed }) => [headerStyles.avatar, pressed && headerStyles.pressed]}
@@ -160,6 +166,17 @@ const themedStyles = createThemedStyles((colors) =>
       backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    badge: {
+      position: 'absolute',
+      top: 9,
+      right: 10,
+      width: 9,
+      height: 9,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primaryStrong,
+      borderWidth: 1.5,
+      borderColor: colors.card,
     },
     avatar: {
       width: 44,

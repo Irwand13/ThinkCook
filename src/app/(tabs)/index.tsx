@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
+  Animated,
   FlatList,
   Image,
   Pressable,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppHeader from '../../components/AppHeader';
+import { useHideOnScrollHeader } from '../../hooks/useHideOnScrollHeader';
 import ErrorMessage from '../../components/ErrorMessage';
 import RecipeCard from '../../components/RecipeCard';
 import { ListSkeleton, SkeletonBlock } from '../../components/Skeleton';
@@ -38,6 +40,7 @@ function acak<T>(items: T[]): T[] {
 
 export default function HomeScreen() {
   const { theme, colors, styles } = useTheme();
+  const { onScroll, onHeaderLayout, headerStyle } = useHideOnScrollHeader();
   const homeStyles = homeStylesByTheme[theme];
   const [search, setSearch] = useState('');
   const { columns, maxContentWidth, heroHeight } = useResponsive();
@@ -320,7 +323,9 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
 
-      <AppHeader greeting="Selamat datang di dapurmu" title="Mau masak apa hari ini?" />
+      <Animated.View style={headerStyle} onLayout={onHeaderLayout}>
+        <AppHeader greeting="Selamat datang di dapurmu" title="Mau masak apa hari ini?" />
+      </Animated.View>
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color={colors.secondary} />
@@ -364,6 +369,8 @@ export default function HomeScreen() {
           { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' },
         ]}
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
       />
     </SafeAreaView>
   );
