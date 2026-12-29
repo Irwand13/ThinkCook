@@ -11,6 +11,7 @@ import {
 import NetInfo from '@react-native-community/netinfo';
 import { useFonts } from 'expo-font';
 import { router, Stack, useRootNavigationState, useSegments } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
@@ -59,13 +60,33 @@ function AppShell() {
       return;
     }
     const inLogin = segments[0] === 'login';
-    const inCallback = segments[0] === 'auth';
+    const inCallback = segments[0] === 'auth' || segments[0] === '+not-found';
     if (!user && !inLogin && !inCallback) {
       router.replace('/login');
     } else if (user && inLogin) {
       router.replace('/(tabs)');
     }
   }, [segments, rootNav?.key, user]);
+
+  // Tautan balik Google tiba sebagai thinkcook:///auth/callback dan router
+  // menampilkannya sebagai Unmatched Route, jadi tangkap tautannya langsung
+  // di sini, tukar kodenya, lalu masuk Beranda.
+  useEffect(() => {
+    const tangani = async (url: string | null) => {
+      if (!url || !url.includes('auth/callback')) return;
+      const code = new URL(url).searchParams.get('code');
+      if (code) {
+        await supabase.auth.exchangeCodeForSession(code);
+      }
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        router.replace('/(tabs)');
+      }
+    };
+    void Linking.getInitialURL().then(tangani);
+    const sub = Linking.addEventListener('url', ({ url }) => void tangani(url));
+    return () => sub.remove();
+  }, []);
 
   // Kembali ke foreground: segarkan sesi Supabase, lalu segarkan cache
   // yang sudah basi kalau sedang online.
