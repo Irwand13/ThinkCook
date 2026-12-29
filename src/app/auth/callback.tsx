@@ -22,13 +22,19 @@ export default function AuthCallbackScreen() {
     (async () => {
       try {
         if (code) {
-          const { error: exchangeError } =
-            await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeError) throw exchangeError;
+          // kode yang sama bisa sudah ditukar di authService saat browser
+          // OAuth tertutup, jadi gagal tukar di sini belum tentu gagal masuk
+          await supabase.auth.exchangeCodeForSession(code);
         }
         const { data } = await supabase.auth.getSession();
         if (!data.session) {
           throw new Error('Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru dari halaman masuk.');
+        }
+        // masuk lewat Google selesai di sini, langsung ke Beranda;
+        // tautan lupa kata sandi dari email yang menampilkan form di bawah
+        if (data.session.user.app_metadata?.provider === 'google') {
+          router.replace('/(tabs)');
+          return;
         }
         if (aktif) setReady(true);
       } catch (err) {
