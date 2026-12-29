@@ -8,8 +8,8 @@ import {
 import { useReducedMotion } from './useReducedMotion';
 
 // Header atas bersembunyi saat daftar digeser ke bawah dan muncul lagi
-// saat digeser ke atas atau kembali ke posisi paling atas. Header tetap
-// di aliran tata letak: margin bawah negatif menarik konten naik
+// hanya saat daftar kembali mentok di posisi paling atas, bukan saat
+// digeser ke atas di tengah daftar. Header tetap di aliran tata letak: margin bawah negatif menarik konten naik
 // menggantikan ruangnya, jadi bilah pencarian di bawahnya ikut naik.
 export function useHideOnScrollHeader() {
   const reducedMotion = useReducedMotion();
@@ -39,8 +39,6 @@ export function useHideOnScrollHeader() {
         setHidden(false);
       } else if (delta > 6 && y > 80) {
         setHidden(true);
-      } else if (delta < -6) {
-        setHidden(false);
       }
       lastY.current = y;
     },
