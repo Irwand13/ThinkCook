@@ -135,7 +135,6 @@ function callbackUrl(): string {
 export async function signInWithGoogle(): Promise<AuthUser | null> {
   requireConfig();
   const redirectTo = callbackUrl();
-  console.warn('Alamat balik Google:', redirectTo);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo },
@@ -162,7 +161,6 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   if (existing.session?.user) {
     return toAuthUser(existing.session.user);
   }
-  console.warn('Tukar kode Google gagal:', exchangeError?.message);
   throw friendlyError(exchangeError ?? new Error('Sesi Google tidak terbentuk.'));
 }
 
@@ -211,3 +209,4 @@ export function onAuthChange(
   });
   return () => subscription.unsubscribe();
 }
+
