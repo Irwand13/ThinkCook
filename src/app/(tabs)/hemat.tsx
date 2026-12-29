@@ -107,6 +107,25 @@ export default function HematScreen() {
               <AppHeader greeting="Masak dari bahan yang ada" title="Menu Anak Kos" />
             </View>
 
+            <Text style={page.concept}>
+              Masak hemat dari bahan yang sudah ada di kos. Atur budget mingguanmu, cari resep dari stok bahan, lalu susun rencana menu dan daftar belanjanya sekalian.
+            </Text>
+            <View style={page.stepsRow}>
+              {['Atur budget', 'Tulis bahan', 'Pilih resep', 'Belanja'].map((label, index) => (
+                <View key={label} style={page.stepChip}>
+                  <View style={page.stepNumber}><Text style={page.stepNumberText}>{index + 1}</Text></View>
+                  <Text style={page.stepLabel}>{label}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={page.stepHead}>
+              <View style={page.stepBadge}><Text style={page.stepBadgeText}>1</Text></View>
+              <View style={page.stepHeadText}>
+                <Text style={page.heading}>Atur budget mingguan</Text>
+                <Text style={page.helper}>Berapa uang makanmu seminggu? Dari situ kami hitungkan target per makan.</Text>
+              </View>
+            </View>
             <View style={page.budgetStrip}>
               <View style={page.budgetIcon}>
                 <Ionicons name="wallet-outline" size={20} color={colors.sageText} />
@@ -126,11 +145,16 @@ export default function HematScreen() {
                 </Pressable>
               </View>
             </View>
-            <Text style={page.budgetNote}>Target per makan untuk 7 hari × 3 kali makan, panduan saja, bukan harga resep.</Text>
+            <Text style={page.budgetNote}>Target per makan = budget dibagi 21 (7 hari × 3 kali makan). Ini patokan biar tidak boros, bukan harga resepnya.</Text>
 
             <View style={page.searchCard}>
-              <Text style={page.heading}>Masak dari bahan yang ada</Text>
-              <Text style={page.helper}>Bisa bahasa Indonesia atau Inggris, pisahkan bahan dengan koma.</Text>
+              <View style={page.stepHead}>
+                <View style={page.stepBadge}><Text style={page.stepBadgeText}>2</Text></View>
+                <View style={page.stepHeadText}>
+                  <Text style={page.heading}>Tulis bahan yang ada di kos</Text>
+                  <Text style={page.helper}>Sisa stok di kulkas atau rak, tulis saja. Bahasa Indonesia atau Inggris bisa, pisahkan dengan koma.</Text>
+                </View>
+              </View>
               <TextInput value={ingredients} onChangeText={setIngredients} placeholder="ayam, telur, nasi" placeholderTextColor={colors.secondary} style={page.ingredientInput} accessibilityLabel="Bahan yang tersedia" returnKeyType="search" onSubmitEditing={() => void searchByIngredients()} />
               <Pressable onPress={() => void searchByIngredients()} disabled={loading} style={page.searchButton} accessibilityRole="button">
                 {loading ? <ActivityIndicator color={colors.onAccent} /> : <><Ionicons name="search" color={colors.onAccent} size={18} /><Text style={page.searchText}>Cari resep</Text></>}
@@ -140,8 +164,13 @@ export default function HematScreen() {
 
             {results.length > 0 ? (
               <View style={page.resultsHead}>
-                <Text style={page.heading}>Hasil pencarian</Text>
-                <Text style={page.helper}>{results.length} resep, kecocokan bahan terbanyak di atas. Ketuk kartu untuk detail, tambah yang cocok ke rencana.</Text>
+                <View style={page.stepHead}>
+                  <View style={page.stepBadge}><Text style={page.stepBadgeText}>3</Text></View>
+                  <View style={page.stepHeadText}>
+                    <Text style={page.heading}>Pilih resep masuk rencana</Text>
+                    <Text style={page.helper}>{results.length} resep ketemu, yang bahannya paling cocok di atas. Ketuk kartu buat lihat detail, tambah yang sreg ke rencana.</Text>
+                  </View>
+                </View>
               </View>
             ) : searched && !loading ? (
               <View style={page.emptyBox}>
@@ -186,13 +215,19 @@ export default function HematScreen() {
         ListFooterComponent={(
           <View style={page.planSection}>
             <View style={page.planHead}>
-              <Text style={page.heading}>Rencana menu</Text>
+              <View style={page.stepHead}>
+                <View style={page.stepBadge}><Text style={page.stepBadgeText}>4</Text></View>
+                <View style={page.stepHeadText}>
+                  <Text style={page.heading}>Rencana menu & daftar belanja</Text>
+                  <Text style={page.helper}>Resep pilihanmu terkumpul di sini, bahan yang kurang jadi satu daftar belanja.</Text>
+                </View>
+              </View>
               {plan.length > 0 ? <Text style={page.planCount}>{plan.length} resep</Text> : null}
             </View>
             {plan.length === 0 ? (
               <View style={page.emptyBox}>
                 <Ionicons name="calendar-outline" size={22} color={colors.sageText} />
-                <Text style={page.emptyText}>Belum ada rencana. Cari bahan di atas, lalu tambah resep pilihanmu, daftar belanjanya tersusun otomatis di sini.</Text>
+                <Text style={page.emptyText}>Rencanamu masih kosong. Ikuti langkah 2 dan 3 di atas, nanti resep pilihan dan daftar belanjanya muncul di sini.</Text>
               </View>
             ) : plan.map((item) => (
               <View key={item.id} style={page.planItem}>
@@ -206,7 +241,7 @@ export default function HematScreen() {
             {shopping.length > 0 ? (
               <View style={page.shoppingBox}>
                 <Text style={page.shoppingHeading}>Daftar belanja · {shopping.length} bahan</Text>
-                <Text style={page.shoppingNote}>Bahan yang sama sudah digabung, cek stokmu sebelum belanja.</Text>
+                <Text style={page.shoppingNote}>Semua bahan dari resep rencanamu digabung jadi satu, yang sama tidak dobel. Coret yang sudah ada di kos sebelum belanja.</Text>
                 <View style={page.shoppingGrid}>
                   {shopping.map((name) => (
                     <View key={name} style={page.shoppingChip}>
@@ -228,6 +263,16 @@ const pageByTheme = createThemedStyles((colors) => StyleSheet.create({
   headerBleed: { marginHorizontal: -spacing.xl },
   heading: { ...type.section, color: colors.text },
   helper: { ...type.bodySm, color: colors.secondary, marginTop: spacing.xs },
+  concept: { ...type.body, color: colors.secondary, marginTop: spacing.md },
+  stepsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.lg },
+  stepChip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  stepNumber: { width: 20, height: 20, borderRadius: radius.pill, backgroundColor: colors.primaryStrong, alignItems: 'center', justifyContent: 'center' },
+  stepNumberText: { ...type.caption, color: colors.onAccent },
+  stepLabel: { ...type.caption, color: colors.text },
+  stepHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  stepBadge: { width: 28, height: 28, borderRadius: radius.pill, backgroundColor: colors.sageLight, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  stepBadgeText: { ...type.bodySm, fontFamily: fonts.bodyBold, color: colors.sageText },
+  stepHeadText: { flex: 1 },
   budgetStrip: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.sageLight, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.md },
   budgetIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   budgetInfo: { flex: 1, marginLeft: spacing.md },
