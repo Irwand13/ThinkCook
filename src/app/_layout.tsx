@@ -75,8 +75,10 @@ function AppShell() {
     const tangani = async (url: string | null) => {
       if (!url || !url.includes('auth/callback')) return;
       const code = new URL(url).searchParams.get('code');
+      console.warn('Tautan balik diterima, ada kode:', Boolean(code));
       if (code) {
-        await supabase.auth.exchangeCodeForSession(code);
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        console.warn('Hasil tukar kode:', error ? error.message : 'berhasil');
       }
       const { data } = await supabase.auth.getSession();
       if (data.session) {
