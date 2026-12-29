@@ -253,8 +253,8 @@ export default function LoginScreen() {
           </Pressable>
 
           <Text style={loginStyles.note}>
-            Akun tersimpan aman di server. Kata sandi tidak pernah disimpan
-            mentah.
+            Keamanan akunmu terjaga. Kata sandi terenkripsi dan tidak pernah
+            disimpan oleh aplikasi.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
