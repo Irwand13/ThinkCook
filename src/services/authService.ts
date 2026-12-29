@@ -152,10 +152,17 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   }
   const { data: exchanged, error: exchangeError } =
     await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) {
-    throw friendlyError(exchangeError);
+  if (exchanged.session?.user) {
+    return toAuthUser(exchanged.session.user);
   }
-  return exchanged.session?.user ? toAuthUser(exchanged.session.user) : null;
+  // tautan balik juga membuka halaman callback yang menukar kode yang sama,
+  // jadi tukar yang kalah balapan gagal padahal sesinya sudah terbentuk
+  const { data: existing } = await supabase.auth.getSession();
+  if (existing.session?.user) {
+    return toAuthUser(existing.session.user);
+  }
+  console.warn('Tukar kode Google gagal:', exchangeError?.message);
+  throw friendlyError(exchangeError ?? new Error('Sesi Google tidak terbentuk.'));
 }
 
 export async function resetPassword(email: string): Promise<void> {
